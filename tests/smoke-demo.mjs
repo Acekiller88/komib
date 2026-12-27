@@ -208,5 +208,24 @@ threw = false;
 try { await window.KOMIB.api.signIn('hacker@x.local', 'demo1234'); } catch (e) { threw = true; }
 check('Akaun tidak wujud ditolak', threw);
 
+console.log('\n== RBAC DEMO: PERANAN SALAH DITOLAK ==');
+async function rejects(fn) { try { await fn(); return false; } catch (e) { return /RLS/.test(e.message); } }
+const A = window.KOMIB.api;
+await A.signIn('chairman@komib.local', 'demo1234');
+check('Pengerusi tidak boleh sahkan ahli', await rejects(() => A.updateMemberStatus('m-0003', 'ACTIVE')));
+check('Pengerusi tidak boleh lulus resit', await rejects(() => A.setLedgerStatus('l-3', 'VERIFIED')));
+check('Pengerusi tidak boleh terbitkan AGM', await rejects(() => A.setAgmStatus('a-3', 'AGM_ADOPTED')));
+check('Pengerusi tidak boleh padam AGM adopted', await rejects(() => A.deleteAgmReport('a-1')));
+check('Pengerusi tidak boleh ubah tetapan portal', await rejects(() => A.updateTenantSettings({ coop_name: 'X' })));
+await A.signIn('treasurer@komib.local', 'demo1234');
+check('Bendahari tidak boleh sahkan ahli', await rejects(() => A.updateMemberStatus('m-0003', 'ACTIVE')));
+await A.setLedgerStatus('l-3', 'VERIFIED');
+check('Bendahari lulus resit: verified_by direkod', (await A.listLedger()).find((l) => l.ledger_id === 'l-3').verified_by === 'demo-user-treasurer');
+await A.signIn('secretary@komib.local', 'demo1234');
+await A.updateMemberStatus('m-0003', 'ACTIVE');
+const mem = (await A.listMembers()).find((m) => m.member_id === 'm-0003');
+check('Setiausaha sahkan ahli: approved_by + joined_date direkod', mem.approved_by === 'demo-user-secretary' && Boolean(mem.joined_date));
+check('Setiausaha tidak boleh lulus resit', await rejects(() => A.setLedgerStatus('l-4', 'VERIFIED')));
+
 console.log(`\n=== KEPUTUSAN: ${pass} LULUS / ${fail} GAGAL ===`);
 process.exit(fail ? 1 : 0);

@@ -1,0 +1,35 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Project
+
+KOMIB (Koperasi MIMOS Berhad) portal — a multi-tenant "white-label cooperative SaaS" built as a **static vanilla-JS app + Supabase**, deployed to Vercel. There is no framework, bundler, or `package.json`. Docs, UI strings and comments are in Bahasa Melayu; keep that convention.
+
+## Commands
+
+- Run the app: open `index.html` directly in a browser. Without `js/runtime-env.js` it runs in **Demo mode** (in-browser data; demo accounts `treasurer@`, `secretary@`, `chairman@`, `sysadmin@`, `ahli@komib.local`, password `demo1234`).
+- Live mode: copy `.env.example` to `.env.local`, fill `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY`, then `node scripts/build-config.mjs` (generates the gitignored `js/runtime-env.js`; this is also the Vercel build command).
+- Tests: `npm install` (jsdom, dev-only) then `npm test` (= `node tests/smoke-demo.mjs`). It is a single jsdom smoke script (Demo mode, RBAC flows incl. wrong-role rejection, CSV, security checks) — there is no per-test runner; edit or comment out sections to isolate.
+- CI (`.github/workflows/security-check.yml`) runs a secret scan, forbids tracked `.env*` / `js/runtime-env.js`, and runs `node --check` on every JS file. Locally: `node --check js/<file>.js`.
+
+## Architecture
+
+- **Script load order matters** (plain `<script defer>` globals sharing `window.KOMIB`): `runtime-env.js` → `supabase-client.js` (defines `KOMIB`, `KOMIB.coreReady`) → `white-label.js` → `auth-guard.js` → `admin-7alk.js` → `app-pwa.js`. Later files assume `window.KOMIB` exists. The smoke test evals the first four files in this order, so a new JS file must be added to `index.html`, the `SHELL` list in `sw.js`, and (if it affects behaviour) the test's `FILES`.
+- `js/supabase-client.js` is the core: one unified API that has a **Live** implementation (supabase-js v2 via CDN, anon key only) and a **Demo** implementation (in-browser store) behind the same interface. UI code should call this API, never Supabase directly, so both modes keep working. It also holds the safe helpers (`safeText`, `safeNum`, `fmtMYR`, `fmtDate`, `el()` DOM builder).
+- `auth-guard.js`: 3-tier routing (public / member / 7-ALK admin console), registration, login, receipt upload. `admin-7alk.js`: board console, RBAC actions, CSV export. `white-label.js`: theme switcher (tenant colours in Live mode come from `coop_tenants.primary_hex/accent_hex`).
+- **RLS is the real authorization layer.** Roles (TREASURER, SECRETARY, CHAIRMAN, SYSTEM_ADMIN, …) are enforced in Postgres policies; the UI only hides controls. Any new privileged action needs a matching RLS policy in a new migration and a Demo-mode equivalent.
+- `supabase/migrations/NNN_*.sql` are applied in order via the SQL Editor and must be **idempotent**; add new ones with the next number (001–008 exist; 004–008 are hardening/grants/RLS perf/RBAC fixes). `supabase/seed.sql` is Zero-PII and is re-run after creating Auth users to link `user_id`/`auth_user_id`.
+- Receipts live in private bucket `komib-receipts` at `receipts/{tenant_id}/{member_id}/{file}`; public assets in `komib-public-assets`.
+- PWA: `sw.js` is network-first for navigation, stale-while-revalidate for static/CDN assets, never caches Supabase API calls. **Bump `CACHE` (`komib-shell-vN`) whenever the shell files change.** CDN deps are version-pinned (supabase-js 2.121.0, Chart.js 4.6.4) in both `index.html` and `sw.js`.
+
+## Hard rules
+
+- Render UI only through the `el()` DOM builder / `textContent` — no `innerHTML` with data (XSS and `[object Object]` guard).
+- Frontend uses the anon/publishable key only. Never add `SUPABASE_SERVICE_ROLE_KEY`, `sb_secret_…`, DB connection strings, or private keys anywhere in the repo (CI blocks them).
+- Zero PII in code/seed (no IC numbers, bank accounts, passwords). The KOMIB Supabase project and repo must stay separate from MIMOS Academy.
+- Brand tokens (`--brand-primary #13165C`, `--brand-accent #00A389`, `--brand-tint #E6F6F3`) live in `css/komib-theme.css`.
+
+## Local note
+
+`mula-claude.bat` is a gitignored local launcher that contains an API token — do not commit it, and do not copy its contents into other files.

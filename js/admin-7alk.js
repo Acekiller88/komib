@@ -38,17 +38,24 @@
 
   async function loadAll() {
     var api = KOMIB.api;
-    var results = await Promise.all([
-      api.listMembers(), api.listLedger(), api.listAgmBoard(),
-      api.listGalleryAll(), api.listInquiries(), api.listBoardRoles(), api.listServices()
-    ]);
-    caches.members = results[0];
-    caches.ledger = results[1];
-    caches.agm = results[2];
-    caches.gallery = results[3];
-    caches.inquiries = results[4];
-    caches.roles = results[5];
-    caches.services = results[6];
+    var sources = [
+      ['members', 'ahli', api.listMembers], ['ledger', 'lejar', api.listLedger],
+      ['agm', 'AGM', api.listAgmBoard], ['gallery', 'galeri', api.listGalleryAll],
+      ['inquiries', 'pertanyaan', api.listInquiries], ['roles', 'peranan', api.listBoardRoles],
+      ['services', 'perkhidmatan', api.listServices]
+    ];
+    // allSettled: satu sumber gagal (cth. migrasi belum dijalankan) tidak membatalkan tab lain.
+    var results = await Promise.allSettled(sources.map(function (s) { return s[2](); }));
+    var failed = [];
+    results.forEach(function (res, i) {
+      var key = sources[i][0];
+      if (res.status === 'fulfilled') caches[key] = res.value;
+      else {
+        caches[key] = [];
+        failed.push(sources[i][1] + ' (' + ui.safeText(res.reason && (res.reason.message || res.reason.details), 'ralat') + ')');
+      }
+    });
+    if (failed.length) toast('Sebahagian data gagal dimuatkan: ' + failed.join(', '), 'err');
   }
 
   function membersById() {
@@ -78,12 +85,30 @@
     var tabs = $('#admin-tabs');
     if (!tabs || tabs.dataset.bound === '1') return;
     tabs.dataset.bound = '1';
+    var btns = function () { return Array.prototype.slice.call(tabs.querySelectorAll('[data-tab]')); };
+    btns().forEach(function (b) {
+      var on = b.classList.contains('active');
+      b.setAttribute('aria-selected', String(on));
+      b.setAttribute('tabindex', on ? '0' : '-1');
+    });
+    // Anak panah kiri/kanan/atas/bawah, Home & End menukar tab (corak ARIA tabs).
+    tabs.addEventListener('keydown', function (ev) {
+      var list = btns(), i = list.indexOf(document.activeElement);
+      if (i === -1) return;
+      var next = { ArrowRight: i + 1, ArrowDown: i + 1, ArrowLeft: i - 1, ArrowUp: i - 1, Home: 0, End: list.length - 1 }[ev.key];
+      if (next === undefined) return;
+      ev.preventDefault();
+      var target = list[(next + list.length) % list.length];
+      target.focus(); target.click();
+    });
     tabs.addEventListener('click', function (ev) {
       var btn = ev.target.closest('[data-tab]');
       if (!btn) return;
       var name = btn.getAttribute('data-tab');
       tabs.querySelectorAll('[data-tab]').forEach(function (b) {
         b.classList.toggle('active', b === btn);
+        b.setAttribute('aria-selected', String(b === btn));
+        b.setAttribute('tabindex', b === btn ? '0' : '-1');
       });
       document.querySelectorAll('#view-admin .tab-panel').forEach(function (p) {
         p.hidden = p.id !== 'tab-' + name;
@@ -247,7 +272,7 @@
       toast(ui.safeText(member.full_name) + ' → ' + ui.statusMeta(status).label, 'ok');
       await reloadTab(renderMembers, renderSummary);
     } catch (err) {
-      toast('Gagal mengemas kini ahli: ' + ui.safeText(err.message || err) +
+      toast('Gagal mengemas kini ahli: ' + ui.errText(err) +
         (hasRole('SECRETARY') ? '' : ' (RLS: hanya Setiausaha boleh sahkan ahli)'), 'err');
     }
   }
@@ -315,7 +340,7 @@
       toast('Resit ' + ui.safeText(row.receipt_ref) + ' → ' + ui.statusMeta(status).label, 'ok');
       await reloadTab(renderLedger, renderSummary);
     } catch (err) {
-      toast('Gagal mengemas kini resit: ' + ui.safeText(err.message || err) +
+      toast('Gagal mengemas kini resit: ' + ui.errText(err) +
         (hasRole('TREASURER') ? '' : ' (RLS: hanya Bendahari boleh lulus/tolak resit)'), 'err');
     }
   }
@@ -331,7 +356,7 @@
         toast('Pautan resit tidak dijumpai.', 'err');
       }
     } catch (err) {
-      toast('Gagal buka resit: ' + ui.safeText(err.message || err), 'err');
+      toast('Gagal buka resit: ' + ui.errText(err), 'err');
     }
   }
 
@@ -347,7 +372,7 @@
         toast('Fail tidak dijumpai.', 'err');
       }
     } catch (err) {
-      toast('Gagal buka fail: ' + ui.safeText(err.message || err), 'err');
+      toast('Gagal buka fail: ' + ui.errText(err), 'err');
     }
   }
 
@@ -418,7 +443,7 @@
       toast(ui.safeText(report.title) + ' → ' + ui.statusMeta(status).label, 'ok');
       await reloadTab(renderAgm, renderSummary);
     } catch (err) {
-      toast('Gagal kemas kini AGM: ' + ui.safeText(err.message || err) +
+      toast('Gagal kemas kini AGM: ' + ui.errText(err) +
         (status === 'AGM_ADOPTED' && !hasRole('SECRETARY') ? ' (RLS: hanya Setiausaha boleh terbitkan AGM)' : ''), 'err');
     }
   }
@@ -484,7 +509,7 @@
           await KOMIB.api.setInquiryStatus(i.inquiry_id, select.value);
           toast('Status pertanyaan dikemas kini.', 'ok');
         } catch (err) {
-          toast('Gagal: ' + ui.safeText(err.message || err), 'err');
+          toast('Gagal: ' + ui.errText(err), 'err');
           renderInquiries();
         }
       });
@@ -557,7 +582,7 @@
       var err = KOMIB.api.validatePublicAssetFile(file);
       if (err) { toast(err, 'err'); return; }
       var btn = f.querySelector('button[type="submit"]');
-      if (btn) btn.disabled = true;
+      ui.setBusy(btn, true);
       try {
         if (editId) {
           await KOMIB.api.updateGalleryItem(editId, item);
@@ -569,9 +594,9 @@
         clearGalleryForm();
         await reloadTab(renderGalleryAdmin);
       } catch (err2) {
-        toast('Gagal simpan galeri: ' + ui.safeText(err2.message || err2), 'err');
+        toast('Gagal simpan galeri: ' + ui.errText(err2), 'err');
       } finally {
-        if (btn) btn.disabled = false;
+        ui.setBusy(btn, false);
       }
     });
   }
@@ -582,7 +607,7 @@
       toast(ui.safeText(g.title) + (g.is_published ? ' → Draf' : ' → Diterbitkan'), 'ok');
       await reloadTab(renderGalleryAdmin);
     } catch (err) {
-      toast('Gagal: ' + ui.safeText(err.message || err), 'err');
+      toast('Gagal: ' + ui.errText(err), 'err');
     }
   }
 
@@ -592,7 +617,7 @@
       toast('Item galeri dipadam.', 'ok');
       await reloadTab(renderGalleryAdmin);
     } catch (err) {
-      toast('Gagal padam: ' + ui.safeText(err.message || err), 'err');
+      toast('Gagal padam: ' + ui.errText(err), 'err');
     }
   }
 
@@ -632,7 +657,7 @@
       var err = KOMIB.api.validatePublicAssetFile(file);
       if (err) { toast(err, 'err'); return; }
       var btn = f.querySelector('button[type="submit"]');
-      if (btn) btn.disabled = true;
+      ui.setBusy(btn, true);
       try {
         if (editId) {
           await KOMIB.api.updateAgmMeta(editId, rep);
@@ -644,9 +669,9 @@
         clearAgmForm();
         await reloadTab(renderAgm, renderSummary);
       } catch (err2) {
-        toast('Gagal simpan AGM: ' + ui.safeText(err2.message || err2), 'err');
+        toast('Gagal simpan AGM: ' + ui.errText(err2), 'err');
       } finally {
-        if (btn) btn.disabled = false;
+        ui.setBusy(btn, false);
       }
     });
   }
@@ -657,7 +682,7 @@
       toast('Laporan AGM dipadam.', 'ok');
       await reloadTab(renderAgm, renderSummary);
     } catch (err) {
-      toast('Gagal padam: ' + ui.safeText(err.message || err), 'err');
+      toast('Gagal padam: ' + ui.errText(err), 'err');
     }
   }
 
@@ -692,7 +717,7 @@
       };
       if (!patch.coop_name) { toast('Nama koperasi diperlukan.', 'err'); return; }
       var btn = f.querySelector('button[type="submit"]');
-      if (btn) btn.disabled = true;
+      ui.setBusy(btn, true);
       try {
         await KOMIB.api.updateTenantSettings(patch);
         // Pakai warna tenant baru hanya jika pengguna belum pilih tema manual.
@@ -704,9 +729,9 @@
         toast('Tetapan portal disimpan — dipaparkan serta-merta.', 'ok');
         await KOMIB.guard.refreshAndRoute(); // segar semula jenama/hero/footer + konsol
       } catch (err) {
-        toast('Gagal simpan tetapan: ' + ui.safeText(err.message || err), 'err');
+        toast('Gagal simpan tetapan: ' + ui.errText(err), 'err');
       } finally {
-        if (btn) btn.disabled = false;
+        ui.setBusy(btn, false);
       }
     });
   }
@@ -782,16 +807,16 @@
       };
       if (!svc.title) { toast('Tajuk perkhidmatan diperlukan.', 'err'); return; }
       var btn = f.querySelector('button[type="submit"]');
-      if (btn) btn.disabled = true;
+      ui.setBusy(btn, true);
       try {
         await KOMIB.api.saveService(svc);
         toast(svc.service_id ? 'Perkhidmatan dikemas kini.' : 'Perkhidmatan ditambah.', 'ok');
         clearSvcForm();
         await reloadTab(renderServicesAdmin);
       } catch (err) {
-        toast('Gagal simpan: ' + ui.safeText(err.message || err), 'err');
+        toast('Gagal simpan: ' + ui.errText(err), 'err');
       } finally {
-        if (btn) btn.disabled = false;
+        ui.setBusy(btn, false);
       }
     });
   }
@@ -805,7 +830,7 @@
       toast(ui.safeText(s.title) + (s.is_active ? ' → Tidak aktif' : ' → Aktif'), 'ok');
       await reloadTab(renderServicesAdmin);
     } catch (err) {
-      toast('Gagal: ' + ui.safeText(err.message || err), 'err');
+      toast('Gagal: ' + ui.errText(err), 'err');
     }
   }
 
@@ -815,7 +840,7 @@
       toast('Perkhidmatan dipadam.', 'ok');
       await reloadTab(renderServicesAdmin);
     } catch (err) {
-      toast('Gagal padam: ' + ui.safeText(err.message || err), 'err');
+      toast('Gagal padam: ' + ui.errText(err), 'err');
     }
   }
 
@@ -827,7 +852,7 @@
       await loadAll();
       fns.forEach(function (fn) { fn(); });
     } catch (err) {
-      toast('Gagal memuatkan data: ' + ui.safeText(err.message || err), 'err');
+      toast('Gagal memuatkan data: ' + ui.errText(err), 'err');
     }
   }
 
@@ -847,7 +872,7 @@
     try {
       await loadAll();
     } catch (err) {
-      toast('Gagal memuatkan data konsol: ' + ui.safeText(err.message || err), 'err');
+      toast('Gagal memuatkan data konsol: ' + ui.errText(err), 'err');
     }
     renderSummary();
     renderMembers();

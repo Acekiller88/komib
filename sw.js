@@ -8,7 +8,7 @@
      RLS + sesi dikendalikan supabase-js) — dibiarkan melalui rangkaian.
    Versi cache dinaikkan (komib-shell-v2) apabila shell berubah.
    ========================================================================== */
-var CACHE = 'komib-shell-v3';
+var CACHE = 'komib-shell-v4';
 
 var SHELL = [
   './',
@@ -68,6 +68,17 @@ self.addEventListener('fetch', function (event) {
             { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
         });
       })
+    );
+    return;
+  }
+
+  // JS/CSS sama-origin: network-first supaya deploy baharu terus dipakai (fallback cache bila luar talian).
+  if (url.origin === self.location.origin && /\.(js|css)$/.test(url.pathname)) {
+    event.respondWith(
+      fetch(req).then(function (res) {
+        if (res && res.status === 200) { var copy = res.clone(); caches.open(CACHE).then(function (c) { c.put(req, copy); }); }
+        return res;
+      }).catch(function () { return caches.match(req); })
     );
     return;
   }

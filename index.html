@@ -11,6 +11,8 @@
   <link rel="manifest" href="manifest.webmanifest" />
   <!-- Chart.js (versi pin) untuk carta kewangan Konsol 7-ALK -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.4/dist/chart.umd.min.js" defer></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="css/komib-theme.css" />
   <!-- Supabase JS v2 (versi pin tepat; CDN sandaran dimuatkan oleh supabase-client.js) -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0" defer></script>
@@ -24,6 +26,8 @@
   <script src="js/app-pwa.js" defer></script>
 </head>
 <body data-active-view="public">
+
+  <a class="skip-link" href="#app">Langkau ke kandungan utama</a>
 
   <div id="mode-banner" class="banner banner-demo" hidden></div>
 
@@ -55,7 +59,7 @@
     </div>
   </header>
 
-  <main id="app">
+  <main id="app" tabindex="-1">
 
     <!-- ==================== VIEW: AWAM (tanpa log masuk) ==================== -->
     <section id="view-public" class="view">
@@ -84,7 +88,7 @@
           <p class="section-sub">Produk kewangan &amp; pendidikan untuk ahli, serta penanda aras white-label untuk koperasi lain.</p>
         </div>
         <div class="grid-cards" id="services-grid">
-          <div class="empty-state">Memuatkan perkhidmatan…</div>
+          <div class="skeleton skeleton-card" aria-hidden="true"></div><div class="skeleton skeleton-card" aria-hidden="true"></div><div class="skeleton skeleton-card" aria-hidden="true"></div><span class="sr-only" role="status">Memuatkan perkhidmatan…</span>
         </div>
 
         <div class="card card-elevate" style="margin-top:26px">
@@ -166,7 +170,7 @@
           <p class="section-sub">Imej dari bucket awam <span class="mono">komib-public-assets</span>.</p>
         </div>
         <div class="grid-cards" id="gallery-grid">
-          <div class="empty-state">Memuatkan galeri…</div>
+          <div class="skeleton skeleton-card" aria-hidden="true"></div><div class="skeleton skeleton-card" aria-hidden="true"></div><div class="skeleton skeleton-card" aria-hidden="true"></div><span class="sr-only" role="status">Memuatkan galeri…</span>
         </div>
       </section>
 
@@ -177,7 +181,7 @@
           <p class="section-sub">Laporan yang diluluskan lembaga &amp; diterima pakai dalam AGM.</p>
         </div>
         <div class="agm-list" id="agm-list">
-          <div class="empty-state">Memuatkan laporan…</div>
+          <div class="skeleton skeleton-line" aria-hidden="true"></div><div class="skeleton skeleton-line w60" aria-hidden="true"></div><span class="sr-only" role="status">Memuatkan laporan…</span>
         </div>
       </section>
 
@@ -271,8 +275,6 @@
     <!-- ==================== VIEW: KONSOL ADMIN 7-ALK ==================== -->
     <section id="view-admin" class="view" hidden>
       <div class="container section">
-        <div class="card" id="admin-identity" style="margin-bottom:18px"></div>
-
         <div id="admin-forbidden" class="card forbidden" hidden>
           <h2>403 — Akses Konsol Ditolak</h2>
           <p>Akaun anda bukan ahli 7-ALK (tiada baris dalam <span class="mono">coop_board_roles</span>).
@@ -285,20 +287,20 @@
               <img class="brand-logo" src="icons/Logo_Rasmi_KOMIB_2026.png" alt="Logo Rasmi KOMIB 2026" />
               <div id="admin-identity" class="admin-identity"></div>
               <nav class="admin-nav" id="admin-tabs" role="tablist" aria-label="Navigasi Konsol 7-ALK">
-                <button class="tab-btn active" type="button" data-tab="ringkasan">📊 Ringkasan</button>
-                <button class="tab-btn" type="button" data-tab="ahli">👥 Ahli</button>
-                <button class="tab-btn" type="button" data-tab="lejar">🧾 Lejar &amp; Resit</button>
-                <button class="tab-btn" type="button" data-tab="agm">📄 Laporan AGM</button>
-                <button class="tab-btn" type="button" data-tab="galeri">🖼️ Galeri</button>
-                <button class="tab-btn" type="button" data-tab="kandungan">⚙️ Tetapan &amp; Kandungan</button>
-                <button class="tab-btn" type="button" data-tab="pertanyaan">✉️ Pertanyaan</button>
+                <button role="tab" id="tabbtn-ringkasan" aria-controls="tab-ringkasan" class="tab-btn active" type="button" data-tab="ringkasan">📊 Ringkasan</button>
+                <button role="tab" id="tabbtn-ahli" aria-controls="tab-ahli" class="tab-btn" type="button" data-tab="ahli">👥 Ahli</button>
+                <button role="tab" id="tabbtn-lejar" aria-controls="tab-lejar" class="tab-btn" type="button" data-tab="lejar">🧾 Lejar &amp; Resit</button>
+                <button role="tab" id="tabbtn-agm" aria-controls="tab-agm" class="tab-btn" type="button" data-tab="agm">📄 Laporan AGM</button>
+                <button role="tab" id="tabbtn-galeri" aria-controls="tab-galeri" class="tab-btn" type="button" data-tab="galeri">🖼️ Galeri</button>
+                <button role="tab" id="tabbtn-kandungan" aria-controls="tab-kandungan" class="tab-btn" type="button" data-tab="kandungan">⚙️ Tetapan &amp; Kandungan</button>
+                <button role="tab" id="tabbtn-pertanyaan" aria-controls="tab-pertanyaan" class="tab-btn" type="button" data-tab="pertanyaan">✉️ Pertanyaan</button>
               </nav>
             </aside>
 
             <div class="admin-main">
 
           <!-- Ringkasan -->
-          <div class="tab-panel" id="tab-ringkasan">
+          <div class="tab-panel" role="tabpanel" aria-labelledby="tabbtn-ringkasan" id="tab-ringkasan">
             <div id="admin-summary"></div>
             <div class="card chart-card">
               <h3>Ringkasan Kewangan (palet korporat)</h3>
@@ -316,7 +318,7 @@
           </div>
 
           <!-- Ahli -->
-          <div class="tab-panel" id="tab-ahli" hidden>
+          <div class="tab-panel" role="tabpanel" aria-labelledby="tabbtn-ahli" id="tab-ahli" hidden>
             <div class="banner banner-demo" id="members-note" style="margin-bottom:14px">
               Pengesahan ahli (PENDING_REVIEW → ACTIVE) hanya untuk peranan <strong>SECRETARY (Setiausaha)</strong>.
             </div>
@@ -331,7 +333,7 @@
           </div>
 
           <!-- Lejar -->
-          <div class="tab-panel" id="tab-lejar" hidden>
+          <div class="tab-panel" role="tabpanel" aria-labelledby="tabbtn-lejar" id="tab-lejar" hidden>
             <div class="filter-row">
               <label class="label" for="ledger-filter">Penapis Status</label>
               <select class="input" id="ledger-filter">
@@ -357,7 +359,7 @@
           </div>
 
           <!-- AGM (CRUD kandungan + peralihan status) -->
-          <div class="tab-panel" id="tab-agm" hidden>
+          <div class="tab-panel" role="tabpanel" aria-labelledby="tabbtn-agm" id="tab-agm" hidden>
             <div class="card" style="margin-bottom:18px">
               <h3 id="agm-form-title">Tambah Laporan AGM</h3>
               <p class="small muted">Laporan baharu bermula sebagai <strong>Draf</strong>. Fail PDF dimuat naik ke bucket awam <span class="mono">komib-public-assets</span> (≤ 10 MB). Penerbitan <span class="mono">AGM_ADOPTED</span> kekal eksklusif Setiausaha.</p>
@@ -401,7 +403,7 @@
           </div>
 
           <!-- Galeri (CRUD kandungan — semua 7-ALK) -->
-          <div class="tab-panel" id="tab-galeri" hidden>
+          <div class="tab-panel" role="tabpanel" aria-labelledby="tabbtn-galeri" id="tab-galeri" hidden>
             <div class="card" style="margin-bottom:18px">
               <h3 id="gallery-form-title">Tambah Item Galeri</h3>
               <p class="small muted">Imej dimuat naik ke bucket awam <span class="mono">komib-public-assets</span> (JPG/PNG/WEBP/SVG/PDF ≤ 10 MB). Tanpa fail, placeholder SVG dijana automatik. Item baharu bermula sebagai <strong>Draf</strong>.</p>
@@ -446,7 +448,7 @@
           </div>
 
           <!-- Tetapan & Kandungan (SYSTEM_ADMIN sahaja boleh ubahsuai) -->
-          <div class="tab-panel" id="tab-kandungan" hidden>
+          <div class="tab-panel" role="tabpanel" aria-labelledby="tabbtn-kandungan" id="tab-kandungan" hidden>
             <div class="banner banner-demo" id="sysadmin-note" hidden>
               🔒 Tetapan portal &amp; katalog perkhidmatan hanya boleh diubahsuai oleh peranan
               <strong>SYSTEM_ADMIN (Pentadbir Sistem)</strong> — polisi RLS <span class="mono">tenants_system_admin_manage</span> &amp; <span class="mono">services_system_admin_write</span>.
@@ -533,7 +535,7 @@
           </div>
 
           <!-- Pertanyaan -->
-          <div class="tab-panel" id="tab-pertanyaan" hidden>
+          <div class="tab-panel" role="tabpanel" aria-labelledby="tabbtn-pertanyaan" id="tab-pertanyaan" hidden>
             <div class="table-wrap">
               <table class="table">
                 <thead>

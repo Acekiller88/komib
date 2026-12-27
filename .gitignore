@@ -11,6 +11,9 @@ node_modules/
 # ===== Vercel / deployment =====
 .vercel
 
+# ===== Pelancar lokal (mengandungi token) =====
+mula-claude.bat
+
 # ===== OS / editor =====
 .DS_Store
 Thumbs.db
