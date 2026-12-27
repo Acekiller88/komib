@@ -172,7 +172,7 @@
     TREASURER: 'Bendahari',
     ALK_BUSINESS: 'ALK Perniagaan & Perundingan',
     ALK_ICT: 'ALK Teknologi, ICT & Inovasi',
-    ALK_EDUCATION: 'ALK Pendidikan & Pembangunan Bakat',
+    ALK_EDUCATION: 'ALK Pendidikan, Latihan & Pembangunan Bakat',
     SYSTEM_ADMIN: 'Pentadbir Sistem'
   };
 

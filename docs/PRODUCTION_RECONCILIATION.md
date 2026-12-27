@@ -76,7 +76,7 @@ Migrasi `009_audit_and_active_member_guard.sql` menambah:
 Tabel audit/archive tidak diberi polis capaian kepada `anon` atau
 `authenticated`. Hanya peranan pentadbir pangkalan data/service role yang
 berkuasa boleh menyemaknya melalui SQL. Jangan dedahkan kandungannya kepada
- frontend.
+frontend.
 
 ## 5. Pemulihan archive
 
