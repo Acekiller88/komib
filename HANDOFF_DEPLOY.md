@@ -18,6 +18,7 @@
 | Konfigurasi Vercel + CI keselamatan | `vercel.json`, `.github/workflows/security-check.yml` | ✅ |
 | QA automatik | `tests/smoke-demo.mjs` — **63/63 lulus** | ✅ |
 | Panduan penuh UAT | `docs/PHASE_C_IMPORT_AND_UAT.md` | ✅ |
+| Logo rasmi KOMIB | `icons/` — sudah terintegrasi (navbar, login/daftar, sidebar admin, footer, favicon, PWA). **Tiada tindakan diperlukan.** | ✅ |
 
 Stack: **Static/Vanilla JS + `@supabase/supabase-js` v2.121.0 (CDN, versi pin)** — sifar build framework.
 
@@ -40,6 +41,9 @@ Stack: **Static/Vanilla JS + `@supabase/supabase-js` v2.121.0 (CDN, versi pin)**
 seed.sql
 ```
 Cipta akaun Auth (Authentication → Users → Add user, **matikan "Confirm email" semasa UAT**):
+
+> 💡 Jika "Confirm email" dibiarkan AKTIF (produksi): tetapkan **Site URL** & **Redirect URLs**
+> di **Authentication → URL Configuration** ke domain Vercel anda supaya pautan pengesahan emel berfungsi.
 
 | Emel | Peranan |
 |---|---|

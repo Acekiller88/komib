@@ -21,7 +21,8 @@ Sasaran: dari sifar → sistem berjalan di Vercel dengan aliran UAT
 ### 1.2 Konfigurasi Auth untuk UAT
 1. **Authentication → Providers → Email**: pastikan **Enable** ✔.
 2. **Authentication → Policies (Sign In / Up)**: matikan "Confirm email" **untuk fasa UAT sahaja** (supaya akaun ujian aktif serta-merta).
-3. Cipta **2 akaun Auth (peranan wajib)** — gunakan **Add user → Create new user** (Authentication → Users):
+3. *(Produksi, jika "Confirm email" AKTIF)* — **Authentication → URL Configuration**: tetapkan **Site URL** ke domain Vercel (cth. `https://komib-portal.vercel.app`) dan tambah domain itu dalam **Redirect URLs** — supaya pautan pengesahan emel kembali ke portal, bukan localhost.
+4. Cipta **2 akaun Auth (peranan wajib)** — gunakan **Add user → Create new user** (Authentication → Users):
    | Emel | Kata laluan ujian | Peranan |
    |---|---|---|
    | `treasurer@komib.local` | (kata laluan kuat anda) | Bendahari — **TREASURER** |

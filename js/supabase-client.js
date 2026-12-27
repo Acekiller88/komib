@@ -228,16 +228,16 @@
       ],
       gallery: [
         { gallery_id: 'g-1', tenant_id: T, title: 'Mesyuarat Agung Tahunan 2025', category: 'GOVERNANCE',
-          image_url: 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="800" height="450"><rect width="100%" height="100%" fill="%23130f36"/><text x="50%" y="50%" fill="%23ffffff" font-family="sans-serif" font-size="30" text-anchor="middle" dominant-baseline="middle">KOMIB AGM 2025</text></svg>',
+          image_url: 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="800" height="450"><rect width="100%" height="100%" fill="%2313165C"/><text x="50%" y="50%" fill="%23ffffff" font-family="sans-serif" font-size="30" text-anchor="middle" dominant-baseline="middle">KOMIB AGM 2025</text></svg>',
           caption: 'Sidang Mesyuarat Agung Tahunan KOMIB.', event_date: '2025-06-28', is_published: true },
         { gallery_id: 'g-2', tenant_id: T, title: 'Bengkel Literasi Koperasi', category: 'TRAINING',
-          image_url: 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="800" height="450"><rect width="100%" height="100%" fill="%236d28d9"/><text x="50%" y="50%" fill="%23ffffff" font-family="sans-serif" font-size="30" text-anchor="middle" dominant-baseline="middle">KOMIB Training</text></svg>',
+          image_url: 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="800" height="450"><rect width="100%" height="100%" fill="%2300A389"/><text x="50%" y="50%" fill="%23ffffff" font-family="sans-serif" font-size="30" text-anchor="middle" dominant-baseline="middle">KOMIB Training</text></svg>',
           caption: 'Bengkel untuk ahli baharu.', event_date: '2025-03-12', is_published: true },
         { gallery_id: 'g-3', tenant_id: T, title: 'Program Komuniti MIMOS', category: 'COMMUNITY',
-          image_url: 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="800" height="450"><rect width="100%" height="100%" fill="%23130f36"/><text x="50%" y="50%" fill="%23ffffff" font-family="sans-serif" font-size="30" text-anchor="middle" dominant-baseline="middle">KOMIB Community</text></svg>',
+          image_url: 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="800" height="450"><rect width="100%" height="100%" fill="%2313165C"/><text x="50%" y="50%" fill="%23ffffff" font-family="sans-serif" font-size="30" text-anchor="middle" dominant-baseline="middle">KOMIB Community</text></svg>',
           caption: 'Aktiviti khidmat komuniti.', event_date: '2025-08-19', is_published: true },
         { gallery_id: 'g-4', tenant_id: T, title: 'Hari Keluarga KOMIB', category: 'EVENTS',
-          image_url: 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="800" height="450"><rect width="100%" height="100%" fill="%236d28d9"/><text x="50%" y="50%" fill="%23ffffff" font-family="sans-serif" font-size="30" text-anchor="middle" dominant-baseline="middle">KOMIB Family Day</text></svg>',
+          image_url: 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="800" height="450"><rect width="100%" height="100%" fill="%2300A389"/><text x="50%" y="50%" fill="%23ffffff" font-family="sans-serif" font-size="30" text-anchor="middle" dominant-baseline="middle">KOMIB Family Day</text></svg>',
           caption: 'Hari keluarga ahli KOMIB.', event_date: '2025-09-07', is_published: false }
       ],
       agm: [

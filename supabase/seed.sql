@@ -118,25 +118,25 @@ BEGIN
   -- 6) Gallery (published) — self-contained SVG placeholder, no external deps
   INSERT INTO coop_gallery_items (tenant_id, title, category, image_url, caption, event_date, is_published)
   SELECT v_tenant, 'Mesyuarat Agung Tahunan 2025', 'GOVERNANCE',
-    'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="800" height="450"><rect width="100%" height="100%" fill="%23130f36"/><text x="50%" y="50%" fill="%23ffffff" font-family="sans-serif" font-size="30" text-anchor="middle" dominant-baseline="middle">KOMIB AGM 2025</text></svg>',
+    'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="800" height="450"><rect width="100%" height="100%" fill="%2313165C"/><text x="50%" y="50%" fill="%23ffffff" font-family="sans-serif" font-size="30" text-anchor="middle" dominant-baseline="middle">KOMIB AGM 2025</text></svg>',
     'Sidang Mesyuarat Agung Tahunan KOMIB.', '2025-06-28', TRUE
   WHERE NOT EXISTS (SELECT 1 FROM coop_gallery_items WHERE tenant_id = v_tenant AND title = 'Mesyuarat Agung Tahunan 2025');
 
   INSERT INTO coop_gallery_items (tenant_id, title, category, image_url, caption, event_date, is_published)
   SELECT v_tenant, 'Bengkel Literasi Koperasi', 'TRAINING',
-    'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="800" height="450"><rect width="100%" height="100%" fill="%236d28d9"/><text x="50%" y="50%" fill="%23ffffff" font-family="sans-serif" font-size="30" text-anchor="middle" dominant-baseline="middle">KOMIB Training</text></svg>',
+    'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="800" height="450"><rect width="100%" height="100%" fill="%2300A389"/><text x="50%" y="50%" fill="%23ffffff" font-family="sans-serif" font-size="30" text-anchor="middle" dominant-baseline="middle">KOMIB Training</text></svg>',
     'Bengkel untuk ahli baharu.', '2025-03-12', TRUE
   WHERE NOT EXISTS (SELECT 1 FROM coop_gallery_items WHERE tenant_id = v_tenant AND title = 'Bengkel Literasi Koperasi');
 
   INSERT INTO coop_gallery_items (tenant_id, title, category, image_url, caption, event_date, is_published)
   SELECT v_tenant, 'Program Komuniti MIMOS', 'COMMUNITY',
-    'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="800" height="450"><rect width="100%" height="100%" fill="%23130f36"/><text x="50%" y="50%" fill="%23ffffff" font-family="sans-serif" font-size="30" text-anchor="middle" dominant-baseline="middle">KOMIB Community</text></svg>',
+    'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="800" height="450"><rect width="100%" height="100%" fill="%2313165C"/><text x="50%" y="50%" fill="%23ffffff" font-family="sans-serif" font-size="30" text-anchor="middle" dominant-baseline="middle">KOMIB Community</text></svg>',
     'Aktiviti khidmat komuniti.', '2025-08-19', TRUE
   WHERE NOT EXISTS (SELECT 1 FROM coop_gallery_items WHERE tenant_id = v_tenant AND title = 'Program Komuniti MIMOS');
 
   INSERT INTO coop_gallery_items (tenant_id, title, category, image_url, caption, event_date, is_published)
   SELECT v_tenant, 'Hari Keluarga KOMIB', 'EVENTS',
-    'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="800" height="450"><rect width="100%" height="100%" fill="%236d28d9"/><text x="50%" y="50%" fill="%23ffffff" font-family="sans-serif" font-size="30" text-anchor="middle" dominant-baseline="middle">KOMIB Family Day</text></svg>',
+    'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="800" height="450"><rect width="100%" height="100%" fill="%2300A389"/><text x="50%" y="50%" fill="%23ffffff" font-family="sans-serif" font-size="30" text-anchor="middle" dominant-baseline="middle">KOMIB Family Day</text></svg>',
     'Hari keluarga ahli KOMIB.', '2025-09-07', TRUE
   WHERE NOT EXISTS (SELECT 1 FROM coop_gallery_items WHERE tenant_id = v_tenant AND title = 'Hari Keluarga KOMIB');
 
