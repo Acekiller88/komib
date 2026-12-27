@@ -38,12 +38,15 @@ direkacipta; rekod audit menyimpan perubahan sebenar.
 
 ### Akaun biasa MIMOS
 
-Sepuluh akaun biasa yang tidak mempunyai rekod keahlian yang disahkan kekal
-`PENDING_REVIEW`. Nama hanya diambil daripada metadata Auth; unit/jabatan,
-tarikh masuk, dan pelulus tidak diisi secara andaian.
+Pada audit awal, sepuluh akaun biasa berstatus `PENDING_REVIEW`. Pada 27 Disember
+2026, pengguna mengesahkan kesemuanya sebagai `ACTIVE`; perubahan itu hanya
+mengubah `member_status` untuk sepuluh akaun tersebut. Snapshot asal disimpan
+dengan alasan `user_confirmed_active_20261227`.
 
-Akaun ini boleh log masuk untuk melihat status permohonan, tetapi tidak boleh
-memuat naik resit atau membaca/memadam lejar sebelum menjadi `ACTIVE`.
+`approved_by` dan `joined_date` kekal `NULL`; tiada pelulus atau tarikh
+direkacipta. Keputusan pengguna ini tidak dianggap sebagai bukti rasmi
+keahlian. Akaun `ACTIVE` tanpa peranan lembaga kini menggunakan Portal Ahli;
+guard untuk profil bukan `ACTIVE` kekal untuk pendaftaran baharu.
 
 ## 3. Data demo yang telah dikuarantin
 
@@ -104,14 +107,15 @@ sebelum pemulihan.
 
 ## 7. Checklist UAT produksi
 
-1. Jalankan migrasi `001` hingga `009` dalam turutan; gunakan `seed.sql` yang
-   non-destructive, bukan seed demo lama.
+1. Migrasi `001`–`009` telah digunakan dalam projek ini; jangan jalankan semula.
+   Untuk environment baharu, jalankan mengikut turutan dan gunakan `seed.sql`
+   yang non-destructive, bukan seed demo lama.
 2. Sahkan lapan peranan board dan profil ahli melalui SQL tanpa mendedahkan
    ID/emel dalam repositori.
 3. Log masuk sebagai setiap pemegang peranan menggunakan akaun mereka sendiri;
    semak dashboard dan kuasa masing-masing. Jangan kongsikan kata laluan.
-4. Sahkan ahli biasa yang belum disahkan kekal `PENDING_REVIEW` dan tidak dapat
-   memuat naik resit.
+4. Gunakan profil ujian `PENDING_REVIEW` baharu untuk menguji sekatan resit;
+   sepuluh akaun yang disahkan pengguna telah menjadi `ACTIVE`.
 5. Uji pendaftaran baharu, muat naik resit oleh ahli `ACTIVE`, kelulusan
    Bendahari, eksport CSV, dan ujian negatif RLS.
 6. Sahkan galeri/AGM/pertanyaan produksi kosong sehingga kandungan rasmi
@@ -121,9 +125,9 @@ sebelum pemulihan.
 
 ## 8. Sekatan sebelum pengisytiharan produksi penuh
 
-- Senarai keahlian biasa yang disahkan masih diperlukan sebelum sepuluh akaun
-  biasa diaktifkan.
-- No. SKM, struktur yuran/modal syer, laporan AGM, dan kandungan galeri memerlukan
-  rekod rasmi sebelum diterbitkan.
-- UAT dengan akaun sebenar dan semakan Vercel produksi masih perlu diselesaikan
-  oleh pemilik sistem.
+- Sepuluh akaun biasa telah diaktifkan berdasarkan keputusan pengguna; metadata
+  pelulus/tarikh tidak diisi dan keputusan itu bukan bukti rasmi keahlian.
+- No. SKM, struktur yuran/modal syer, laporan AGM, dan kandungan galeri kekal
+  placeholder/kosong/tidak aktif sehingga rekod rasmi diterima.
+- UAT dengan akaun sebenar, RLS/Storage, dan semakan Vercel produksi masih
+  perlu diselesaikan sebelum deployment penuh.

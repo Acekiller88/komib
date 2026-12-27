@@ -3,6 +3,10 @@
 Panduan ini untuk projek Supabase KOMIB yang berasingan dan deployment Vercel.
 Butiran rekonsiliasi data dan archive: [PRODUCTION_RECONCILIATION.md](PRODUCTION_RECONCILIATION.md).
 
+> Status projek ini: migrasi `001`–`009` telah digunakan; jangan jalankan semula.
+> Sepuluh akaun biasa telah diaktifkan berdasarkan keputusan pengguna pada
+> 27 Disember 2026; metadata pelulus/tarikh tidak diisi. UAT sebenar masih diperlukan.
+
 ## 1. Supabase — migrasi
 
 Jalankan dalam SQL Editor mengikut turutan. Setiap migrasi direka idempotent;
@@ -125,5 +129,6 @@ laluan dalam dokumen, issue, chat, atau repositori.
 
 UAT hanya boleh disahkan apabila aliran positif dan negatif lulus, audit
 berfungsi, workflow GitHub hijau, dan Vercel disambungkan ke projek Supabase
-yang betul. Pengisytiharan produksi penuh juga memerlukan rekod rasmi untuk
-ahli biasa, SKM, struktur yuran, AGM, dan kandungan yang akan diterbitkan.
+yang betul. Deployment dengan SKM placeholder dan kandungan kosong/tidak aktif
+masih memerlukan UAT sebenar. Penerbitan kandungan atau angka rasmi memerlukan
+rekod yang sepadan.

@@ -10,15 +10,16 @@
 | Skema inti + RLS + RBAC | Migrasi `001`–`008` telah digunakan |
 | Audit, archive, dan guard ahli aktif | Migrasi `009_audit_and_active_member_guard.sql` telah digunakan |
 | Lembaga 7-ALK + SYSTEM_ADMIN | Dipadankan dengan ID Auth yang disahkan |
-| Ahli biasa tanpa bukti keahlian | `PENDING_REVIEW`; tiada akses kewangan |
+| Ahli biasa yang disahkan pengguna | 10 akaun diaktifkan; `approved_by`/`joined_date` kekal `NULL` |
 | Data demo produksi | Lejar/galeri/AGM/pertanyaan demo telah diarkib dan dikeluarkan |
 | Seed produksi | `supabase/seed.sql` kini non-destructive dan tidak mencipta data demo |
 | UI Bahasa Melayu | Status permohonan, SKM belum disahkan, dan borang resit dikemas kini |
 | QA automatik | `npm test` — 75 ujian demo lulus |
 
-**Jangan anggap deployment produksi selesai hanya kerana build berjaya.** Senarai
-ahli biasa yang disahkan, no. SKM, struktur yuran, AGM, dan kandungan galeri
-masih memerlukan rekod rasmi.
+**Jangan anggap deployment produksi selesai hanya kerana build berjaya.** Keputusan
+pengguna untuk sepuluh akaun biasa telah direkodkan. No. SKM, struktur yuran,
+AGM, dan kandungan galeri masih memerlukan rekod rasmi sebelum diterbitkan;
+UAT produksi masih perlu diselesaikan.
 
 ## 2. Peraturan keras
 
@@ -48,6 +49,9 @@ masih memerlukan rekod rasmi.
 seed.sql
 ```
 
+Urutan di atas untuk environment baharu. Dalam projek KOMIB ini, migrasi
+`001`–`009` telah digunakan; jangan jalankan semula.
+
 `seed.sql` hanya mencipta tenant shell jika belum wujud. Ia tidak menimpa tetapan
 sedia ada dan tidak mencipta ahli, peranan, lejar, AGM, galeri, atau pertanyaan.
 
@@ -67,7 +71,8 @@ sedia ada dan tidak mencipta ahli, peranan, lejar, AGM, galeri, atau pertanyaan.
 
 - Setiap pemegang peranan board log masuk menggunakan akaun sendiri dan sampai
   ke dashboard yang betul tanpa kelulusan Setiausaha berulang.
-- Ahli `PENDING_REVIEW` tidak dapat memuat naik resit; API dan RLS menolak.
+- Profil ujian `PENDING_REVIEW` (bukan akaun yang baru diaktifkan) tidak dapat
+  memuat naik resit; API dan RLS menolak.
 - Ahli `ACTIVE` boleh memuat naik resit; Bendahari sahaja boleh mengesahkan/
   menolak dan eksport CSV.
 - Setiausaha sahaja boleh mengesahkan permohonan baharu dan menerbitkan AGM.
