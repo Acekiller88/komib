@@ -170,9 +170,9 @@
     DEPUTY_CHAIRMAN: 'Timbalan Pengerusi',
     SECRETARY: 'Setiausaha',
     TREASURER: 'Bendahari',
-    ALK_BUSINESS: 'ALK Perniagaan',
-    ALK_ICT: 'ALK ICT',
-    ALK_EDUCATION: 'ALK Pendidikan',
+    ALK_BUSINESS: 'ALK Perniagaan & Perundingan',
+    ALK_ICT: 'ALK Teknologi, ICT & Inovasi',
+    ALK_EDUCATION: 'ALK Pendidikan & Pembangunan Bakat',
     SYSTEM_ADMIN: 'Pentadbir Sistem'
   };
 
@@ -270,9 +270,9 @@
         { user_id: 'demo-user-seat2', tenant_id: T, display_name: 'Siti Sarah', board_role: 'DEPUTY_CHAIRMAN', portfolio_title: 'Timbalan Pengerusi' },
         { user_id: 'demo-user-secretary', tenant_id: T, display_name: 'Saidatul Farah', board_role: 'SECRETARY', portfolio_title: 'Setiausaha' },
         { user_id: 'demo-user-treasurer', tenant_id: T, display_name: 'Zalina', board_role: 'TREASURER', portfolio_title: 'Bendahari' },
-        { user_id: 'demo-user-seat5', tenant_id: T, display_name: "Mohd Abu Sa'id", board_role: 'ALK_BUSINESS', portfolio_title: 'ALK Perniagaan & Kewangan' },
-        { user_id: 'demo-user-seat6', tenant_id: T, display_name: 'Suhairi', board_role: 'ALK_ICT', portfolio_title: 'ALK ICT & Digital' },
-        { user_id: 'demo-user-seat7', tenant_id: T, display_name: 'Adilah', board_role: 'ALK_EDUCATION', portfolio_title: 'ALK Pendidikan & Latihan' },
+        { user_id: 'demo-user-seat5', tenant_id: T, display_name: "Mohd Abu Sa'id", board_role: 'ALK_BUSINESS', portfolio_title: 'ALK Pembangunan Perniagaan & Perundingan' },
+        { user_id: 'demo-user-seat6', tenant_id: T, display_name: 'Suhairi', board_role: 'ALK_ICT', portfolio_title: 'ALK Teknologi, ICT & Inovasi' },
+        { user_id: 'demo-user-seat7', tenant_id: T, display_name: 'Adilah', board_role: 'ALK_EDUCATION', portfolio_title: 'ALK Pendidikan, Latihan & Pembangunan Bakat' },
         { user_id: 'demo-user-sysadmin', tenant_id: T, display_name: 'SysAdmin KOMIB', board_role: 'SYSTEM_ADMIN', portfolio_title: 'Pentadbir Sistem' }
       ],
       services: [
