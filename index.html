@@ -24,6 +24,7 @@
   <script src="js/auth-guard.js" defer></script>
   <script src="js/admin-7alk.js" defer></script>
   <script src="js/app-pwa.js" defer></script>
+  <script src="js/knowledge-hub.js" defer></script>
 </head>
 <body data-active-view="public">
 
@@ -44,6 +45,7 @@
       <nav class="nav" aria-label="Navigasi utama">
         <a href="#home">Utama</a>
         <a href="#services">Perkhidmatan</a>
+        <a href="#knowledge">Pusat Ilmu</a>
         <a href="#register">Keahlian</a>
         <a href="#gallery">Galeri</a>
         <a href="#agm">AGM</a>
@@ -67,10 +69,10 @@
       <section class="hero" id="home">
         <div class="container">
           <h1>Koperasi MIMOS Berhad<br />(KOMIB)</h1>
-          <p class="tagline" id="hero-tagline">Koperasi untuk warga MIMOS — Saham, Yuran &amp; Tadbir Urus 7-ALK.</p>
+          <p class="tagline" id="hero-tagline">Koperasi perkhidmatan dalam penubuhan — ilmu, bakat dan kerjasama.</p>
           <div class="hero-chips">
             <span class="hero-chip" id="brand-skm">Reg. SKM: [Belum Disahkan]</span>
-            <span class="hero-chip">7-ALK Tadbir Urus</span>
+            <span class="hero-chip">Tadbir Urus Penubuhan</span>
             <span class="hero-chip">Lejar Syer Digital</span>
             <span class="hero-chip">White-Label Multi-Tenant</span>
           </div>
@@ -85,7 +87,7 @@
       <section id="services" class="section container">
         <div class="section-head">
           <h2>Perkhidmatan Koperasi</h2>
-          <p class="section-sub">Produk kewangan &amp; pendidikan untuk ahli, serta penanda aras white-label untuk koperasi lain.</p>
+          <p class="section-sub">Bidang perkhidmatan yang sedang dirancang; pelaksanaan tertakluk kepada pendaftaran, kelulusan dan kesiapsiagaan operasi.</p>
         </div>
         <div class="grid-cards" id="services-grid">
           <div class="skeleton skeleton-card" aria-hidden="true"></div><div class="skeleton skeleton-card" aria-hidden="true"></div><div class="skeleton skeleton-card" aria-hidden="true"></div><span class="sr-only" role="status">Memuatkan perkhidmatan…</span>
@@ -163,6 +165,36 @@
         </div>
       </section>
 
+
+      <!-- PUSAT ILMU KOMIB: kandungan pendidikan/editorial -->
+      <section id="knowledge" class="section container kh-section">
+        <div class="section-head">
+          <h2>Pusat Ilmu KOMIB</h2>
+          <p class="section-sub">Ruang perkongsian ilmu koperasi, kewangan asas, tadbir urus, AI, teknologi, kerjaya dan produktiviti. Kandungan pendidikan umum; bukan nasihat profesional.</p>
+        </div>
+        <div class="kh-intro">
+          <div><span class="kh-eyebrow">BELAJAR · BERKONGSI · BERKEMBANG</span><h3>Ilmu yang membantu kita membuat keputusan lebih baik.</h3><p>Terokai panduan ringkas yang boleh diamalkan dalam urusan koperasi, tempat kerja dan pembangunan diri.</p></div>
+          <div class="kh-intro-stat"><strong id="kh-count">18 artikel</strong><span>disediakan untuk bacaan</span></div>
+        </div>
+        <div class="kh-tools">
+          <label class="sr-only" for="kh-search">Cari artikel</label><input id="kh-search" class="input" type="search" placeholder="Cari artikel, topik atau kata kunci…" />
+          <label class="sr-only" for="kh-category">Tapis kategori</label><select id="kh-category" class="input"><option>Semua kategori</option></select>
+        </div>
+        <div id="kh-articles" class="kh-grid" aria-live="polite"></div>
+        <div class="kh-subhead"><div><span class="kh-eyebrow">AMALAN HARIAN</span><h3>30 tip ringkas untuk warga koperasi</h3></div><p>Idea kecil yang boleh diamalkan secara konsisten.</p></div>
+        <ol id="kh-tips" class="kh-tips"></ol>
+        <div class="kh-subhead"><div><span class="kh-eyebrow">SOALAN LAZIM</span><h3>Kenali KOMIB</h3></div><p>Jawapan ringkas berdasarkan maklumat penubuhan yang tersedia.</p></div>
+        <div id="kh-faq" class="kh-faq"></div>
+        <div class="kh-subhead"><div><span class="kh-eyebrow">BIDANG TUMPUAN</span><h3>Enam bidang aktiviti yang dirancang</h3></div><p>Semua bidang di bawah ialah perancangan; bukan pengesahan bahawa perkhidmatan telah beroperasi.</p></div>
+        <div id="kh-pillars" class="kh-pillar-grid"></div>
+        <div class="kh-subhead"><div><span class="kh-eyebrow">TADBIR URUS</span><h3>Barisan kepimpinan penubuhan</h3></div><p>Senarai berdasarkan maklumat mesyuarat yang dikongsi; tertakluk pengesahan rekod rasmi dan keperluan SKM.</p></div>
+        <div id="kh-leaders" class="kh-leader-grid"></div>
+        <p class="kh-disclaimer">Nota ketepatan: KOMIB masih dirujuk sebagai dalam penubuhan/pendaftaran sehingga sijil SKM disahkan. Terma keahlian dan komposisi Lembaga tertakluk kepada UUK akhir serta pengesahan pihak berkuasa. Kandungan artikel ialah bahan pendidikan umum dan tidak mewakili keputusan rasmi koperasi.</p>
+      </section>
+      <div id="kh-modal" class="kh-modal" hidden role="dialog" aria-modal="true" aria-labelledby="kh-modal-title">
+        <div class="kh-modal-panel"><button id="kh-modal-close" class="kh-modal-close" type="button" aria-label="Tutup artikel">×</button><div id="kh-modal-meta" class="kh-meta"></div><h2 id="kh-modal-title"></h2><div id="kh-modal-body" class="kh-article-body"></div></div>
+      </div>
+
       <!-- Galeri -->
       <section id="gallery" class="section container">
         <div class="section-head">
@@ -178,7 +210,7 @@
       <section id="agm" class="section container">
         <div class="section-head">
           <h2>Laporan Mesyuarat Agung Tahunan (AGM)</h2>
-          <p class="section-sub">Laporan yang diluluskan lembaga &amp; diterima pakai dalam AGM.</p>
+          <p class="section-sub">Ruang laporan rasmi akan memaparkan dokumen yang telah diluluskan dan diterima pakai mengikut tatacara.</p>
         </div>
         <div class="agm-list" id="agm-list">
           <div class="skeleton skeleton-line" aria-hidden="true"></div><div class="skeleton skeleton-line w60" aria-hidden="true"></div><span class="sr-only" role="status">Memuatkan laporan…</span>
