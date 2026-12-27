@@ -1,116 +1,129 @@
-# 📋 Fasa C — Panduan Import & Ujian UAT (Langkah demi Langkah)
+# Fasa C — Import, Migrasi & UAT KOMIB
 
-Sasaran: dari sifar → sistem berjalan di Vercel dengan aliran UAT
-**Pendaftaran Ahli → Muat Naik Resit → Kelulusan Bendahari → Eksport CSV** lengkap.
+Panduan ini untuk projek Supabase KOMIB yang berasingan dan deployment Vercel.
+Butiran rekonsiliasi data dan archive: [PRODUCTION_RECONCILIATION.md](PRODUCTION_RECONCILIATION.md).
 
----
+## 1. Supabase — migrasi
 
-## Bahagian 1 — Supabase (projek `komib-production`)
+Jalankan dalam SQL Editor mengikut turutan. Setiap migrasi direka idempotent;
+jangan jalankan seed demo lama pada pangkalan data produksi.
 
-> Guna **projek Supabase yang berasingan** untuk KOMIB (pengasingan entiti mutlak).
+```text
+001_komib_core_schema.sql
+002_rls_and_storage_policies.sql
+003_content_and_system_admin.sql
+004_member_insert_secretary_only.sql
+005_restrict_helper_function_execution.sql
+006_restrict_trigger_function_execution.sql
+007_optimize_auth_rls_initplans.sql
+008_rbac_hardening.sql
+009_audit_and_active_member_guard.sql
+seed.sql
+```
 
-### 1.1 Jalankan skrip SQL
-1. Buka **SQL Editor** di dashboard Supabase.
-2. Jalankan mengikut turutan (semuanya idempotent — selamat re-run):
-   1. `supabase/migrations/001_komib_core_schema.sql`
-   2. `supabase/migrations/002_rls_and_storage_policies.sql`
-   3. `supabase/migrations/003_content_and_system_admin.sql`
-   4. `supabase/seed.sql`
-3. Semak: **Table Editor** → 7 jadual `coop_*` + `coop_services` wujud; **Storage** → bucket `komib-receipts` (peribadi) & `komib-public-assets` (awam).
+`seed.sql` mencipta tenant shell sahaja jika belum wujud. Ia tidak mencipta akaun
+Auth, jawatan placeholder, ahli, lejar, AGM, galeri, pertanyaan, atau angka yuran.
 
-### 1.2 Konfigurasi Auth untuk UAT
-1. **Authentication → Providers → Email**: pastikan **Enable** ✔.
-2. **Authentication → Policies (Sign In / Up)**: matikan "Confirm email" **untuk fasa UAT sahaja** (supaya akaun ujian aktif serta-merta).
-3. *(Produksi, jika "Confirm email" AKTIF)* — **Authentication → URL Configuration**: tetapkan **Site URL** ke domain Vercel (cth. `https://komib-portal.vercel.app`) dan tambah domain itu dalam **Redirect URLs** — supaya pautan pengesahan emel kembali ke portal, bukan localhost.
-4. Cipta **2 akaun Auth (peranan wajib)** — gunakan **Add user → Create new user** (Authentication → Users):
-   | Emel | Kata laluan ujian | Peranan |
-   |---|---|---|
-   | `treasurer@komib.local` | (kata laluan kuat anda) | Bendahari — **TREASURER** |
-   | `secretary@komib.local` | (kata laluan kuat anda) | Setiausaha — **SECRETARY** |
-   | `sysadmin@komib.local` | (kata laluan kuat anda) | Pentadbir Sistem — **SYSTEM_ADMIN** *(pilihan, untuk urus tetapan & katalog)* |
-4. **Jalankan semula `seed.sql`** — skrip akan auto-hubung `user_id` → `coop_board_roles` (Zalina = TREASURER, Saidatul Farah = SECRETARY, SysAdmin KOMIB = SYSTEM_ADMIN) dan `auth_user_id` → `coop_members`. Tiada PII diminta.
-5. *(Pilihan)* Uji RLS dengan SQL: log masuk sebagai Bendahari via app kemudian cuba sahkan ahli — mesti gagal (`42501` RLS).
+### Auth dan pemetaan peranan
 
----
+1. Pastikan provider Email diaktifkan dan **Confirm email tidak dimatikan untuk
+   produksi**. Tetapkan Site URL dan Redirect URLs kepada domain Vercel rasmi.
+2. Gunakan ID Auth yang telah disahkan daripada rekod organisasi untuk memadankan
+   `coop_board_roles.user_id` dan `coop_members.auth_user_id`.
+3. Jangan padankan jawatan hanya berdasarkan emel. Simpan perubahan dalam audit
+   log dan archive sebelum migrasi data.
+4. Akaun yang belum mempunyai bukti keahlian kekal `PENDING_REVIEW`; pengesahan
+   emel sahaja tidak mengaktifkan keahlian.
 
-## Bahagian 2 — Import ke GitHub (repo baharu `komib-portal`)
+## 2. GitHub
 
-1. Cipta repositori baharu **`komib-portal`** di GitHub (Private disyorkan untuk produksi).
-2. Salin keseluruhan struktur repositori ini (kecuali `js/runtime-env.js` — di-gitignore):
+1. Gunakan repositori KOMIB yang berasingan.
+2. Pastikan `.env*`, `js/runtime-env.js`, `node_modules`, dan sebarang kunci
+   service-role tidak di-commit.
+3. Jalankan:
 
-   ```bash
-   git init
-   git add .
-   git commit -m "KOMIB portal: fasa A (SQL) + fasa B (app statik) + fasa C (dokumen)"
-   git branch -M main
-   git remote add origin https://github.com/<ORG-KOMIB>/komib-portal.git
-   git push -u origin main
-   ```
-   atau drag-and-drop fail melalui web GitHub (pastikan `.gitignore` ikut serta supaya `.env` dan `js/runtime-env.js` tidak termuat naik).
-3. Semak tab **Actions** — workflow `security-check` mesti **lulus (hijau)**. Jika merah, baca log: pola rahsia atau sintaks JS tidak sah.
+```bash
+npm install
+npm test
+```
 
----
+4. Semak workflow `security-check` dan sintaks JavaScript sebelum push.
 
-## Bahagian 3 — Sambung Vercel
+## 3. Vercel
 
-1. **Vercel → Add New → Project → Import** repositori `komib-portal`.
-2. Framework Preset: **Other** (`vercel.json` sudah menetapkan Build Command `node scripts/build-config.mjs`, Output `.`).
-3. **Environment Variables** (tick Production & Preview):
+Gunakan projek Vercel KOMIB sedia ada. Tetapkan Production dan Preview:
 
-   | Key | Nilai |
-   |---|---|
-   | `NEXT_PUBLIC_SUPABASE_URL` | `https://<project-ref>.supabase.co` |
-   | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | kunci **anon/publishable** dari Supabase → Settings → API |
+| Key | Nilai |
+|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | URL projek Supabase KOMIB |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | anon/publishable key sahaja |
 
-4. **Deploy** → buka URL Vercel. Banner atas mesti **"Disambung ke Supabase"** (hijau).
-5. *(Pilihan)* Domain rasmi: Settings → Domains → tambah domain KOMIB.
+Build command: `node scripts/build-config.mjs`; output directory: `.`.
+Selepas deploy, banner mesti menunjukkan **Disambung ke Supabase**. Mod Demo
+bukan bukti sambungan produksi.
 
----
+## 4. UAT aliran wajib
 
-## Bahagian 4 — Smoke Test UAT (4 aliran wajib)
+Gunakan akaun ujian yang dikawal oleh pemilik sistem. Jangan kongsikan kata
+laluan dalam dokumen, issue, chat, atau repositori.
 
-> Tick setiap langkah. Semua tindakan NEGATIF mesti GAGAL dengan ralat RLS — itu bukti keselamatan berfungsi.
+### UAT-1 — Pendaftaran ahli
 
-### ✅ UAT-1: Pendaftaran Ahli
-1. Tanpa log masuk (pelawat awam): buka **Keahlian → Pendaftaran Ahli**.
-2. Isi Nama, Unit, Emel, Kata laluan (≥8) → **Hantar Permohonan**.
-3. **Jangkaan:** toast *"Menunggu Semakan oleh Setiausaha"*; profil baru dalam `coop_members` berstatus `PENDING_REVIEW`; tiada medan IC/bank dimana-mana.
+1. Buka borang pendaftaran awam dan isi nama, unit (jika diketahui), emel, dan
+   kata laluan yang kuat.
+2. Jangkaan: profil `PENDING_REVIEW`, tiada `approved_by`/`joined_date` palsu.
+3. Log masuk semula: banner **Menunggu Semakan** dipaparkan dan borang resit
+   disembunyikan.
+4. Uji negatif: panggilan muat naik resit oleh profil bukan `ACTIVE` mesti
+   ditolak oleh API dan RLS.
 
-### ✅ UAT-2: Muat Naik Resit
-1. Log masuk sebagai **ahli** (akaun UAT-1 atau ahli sedia ada).
-2. **Muat Naik Resit**: Jenis = Modal Syer, Jumlah = 200.00, Rujukan = `RCP-UAT-001`, fail PDF/JPG/PNG ≤ 5 MB.
-3. **Jangkaan:** lejar peribadi menunjukkan baris **Menunggu Bendahari**; fail tersimpan di `receipts/{tenant}/{member}/…` dalam bucket `komib-receipts`.
-4. Uji had: cuba fail >5 MB atau `.docx` → mesti ditolak di klien & di storage Supabase.
+### UAT-2 — Muat naik resit oleh ahli ACTIVE
 
-### ✅ UAT-3: Kelulusan Bendahari (TREASURER sahaja)
-1. Log masuk **`treasurer@komib.local`** → Konsol 7-ALK → tab **Lejar & Resit**.
-2. Klik **Lulus** pada resit UAT-2 → status bertukar **Disahkan** (`VERIFIED`), `verified_by` direkodkan.
-3. **Ujian negatif:** log masuk `secretary@komib.local` → tiada butang Lulus/Tolak; panggilan API terus (cth. console) mesti gagal — polisi RLS `ledger_treasurer_verify`.
+1. Gunakan akaun ahli yang telah disahkan.
+2. Muat naik PDF/JPG/PNG ≤ 5 MB dengan jenis entri dan rujukan resit yang sah.
+3. Jangkaan: baris `PENDING_TREASURER`, fail dalam bucket peribadi
+   `komib-receipts` di bawah `receipts/{tenant}/{member}/…`.
+4. Uji fail melebihi had dan format `.docx`; kedua-duanya mesti ditolak.
 
-### ✅ UAT-4: Eksport CSV (TREASURER sahaja)
-1. Masih sebagai Bendahari → klik **Eksport CSV**.
-2. **Jangkaan:** fail `komib-ledger-YYYY-MM-DD.csv` turun, dibuka dalam Excel dengan lajur No Ahli / Nama / Jenis / Jumlah / No Resit / Status / Tarikh / Lulus? (BOM UTF-8 — aksara Melayu elok).
+### UAT-3 — Kelulusan Bendahari
 
-### ✅ UAT-5 (bonus): Setiausaha
-1. Log masuk `secretary@komib.local` → tab **Ahli** → **Sahkan** permohonan UAT-1 → status `ACTIVE`, tarikh masuk direkod.
-2. Tab **Laporan AGM** → **Terbitkan (AGM)** pada laporan `BOARD_APPROVED` → `AGM_ADOPTED` + tarikh terbitan; laporan muncul di halaman awam **AGM**.
-3. Tab **Galeri/Pertanyaan** — paparan & kemas kini status (kuasa board).
+1. Log masuk sebagai Bendahari menggunakan akaun sendiri.
+2. Lulus/tolak resit dalam tab **Lejar & Resit**; `verified_by` direkodkan.
+3. Uji negatif: Setiausaha atau ahli biasa tidak boleh mengesahkan resit.
 
-### ✅ UAT-7 (bonus): Pentadbir Sistem — Tetapan & Kandungan
-1. Log masuk **`sysadmin@komib.local`** → Konsol 7-ALK → tab **Tetapan & Kandungan**.
-2. **Tetapan Portal**: ubah tagline & no. SKM → **Simpan** → header/hero/footer bertukar serta-merta (warna white-label turut boleh diubah di sini).
-3. **Katalog Perkhidmatan**: tambah perkhidmatan baharu → kad muncul di seksyen awam **Perkhidmatan**; Nyahaktif → hilang dari paparan awam; Edit/Padam berfungsi.
-4. **Galeri** (semua 7-ALK): tambah item dengan imej (≤ 10 MB) atau placeholder SVG → mula sebagai Draf → **Terbitkan** → muncul di galeri awam.
-5. **Laporan AGM** (semua 7-ALK): tambah laporan + PDF → Draf → Lulus Lembaga → penerbitan `AGM_ADOPTED` kekal **Setiausaha sahaja**.
-6. **Ujian negatif:** log masuk Bendahari/Setiausaha → tab Tetapan & Kandungan menunjukkan nota sekatan; panggilan API katalog/tetapan mesti gagal (RLS `services_system_admin_write` / `tenants_system_admin_manage`).
+### UAT-4 — Eksport CSV
 
-### ✅ UAT-6 (bonus): Penguatkuasaan 3-tingkat
-1. Pelawat tanpa login: nampak tenant/galeri/AGM sahaja — tiada lejar, tiada konsol.
-2. Ahli: nampak **lejar sendiri sahaja**; cuba akses lejar ahli lain via API → kosong (RLS `ledger_member_read_own`).
-3. Ahli biasa log masuk → tiada Konsol 7-ALK (403 jika dipaksa — `coop_board_roles` tiada baris).
+1. Masih sebagai Bendahari, eksport lejar.
+2. Jangkaan: CSV UTF-8 dengan BOM dan lajur No Ahli, Nama, Jenis, Jumlah,
+   Rujukan, Status, Tarikh, serta tanda kelulusan.
+3. Jangan sertakan data peribadi sensitif dalam fail ujian yang dikongsi.
 
----
+### UAT-5 — Setiausaha
 
-## Selesai ✔
+1. Sahkan permohonan `PENDING_REVIEW` yang telah disahkan oleh rekod organisasi.
+2. Terbitkan laporan AGM hanya jika dokumen rasmi telah disediakan; status
+   `AGM_ADOPTED` kekal eksklusif kepada Setiausaha.
+3. Jangan menerbitkan laporan AGM demo.
 
-Apabila UAT-1 → UAT-4 lulus + workflow `security-check` hijau di GitHub + banner hijau di Vercel — sistem KOMIB rasmi sedia untuk pengisytiharan produksi.
+### UAT-6 — Penguatkuasaan tiga peringkat
+
+1. Pelawat awam hanya melihat tenant, galeri/AGM yang diterbitkan, dan katalog
+   aktif; tiada lejar atau konsol.
+2. Ahli `ACTIVE` hanya melihat lejar sendiri; RLS menolak capaian ahli lain.
+3. Ahli biasa tidak mempunyai Konsol 7-ALK.
+4. Semua perubahan status ahli/peranan disemak dalam `coop_audit_log` oleh
+   pentadbir pangkalan data.
+
+### UAT-7 — Pentadbir Sistem
+
+1. Pentadbir Sistem sahaja boleh mengubah tetapan portal dan katalog.
+2. No. SKM kekal **Belum Disahkan** sehingga nombor rasmi disediakan.
+3. Perkhidmatan dengan angka yuran yang belum disahkan kekal tidak aktif.
+4. Uji negatif: peranan lain tidak boleh mengubah tetapan/katalog melalui API.
+
+## 5. Kriteria siap
+
+UAT hanya boleh disahkan apabila aliran positif dan negatif lulus, audit
+berfungsi, workflow GitHub hijau, dan Vercel disambungkan ke projek Supabase
+yang betul. Pengisytiharan produksi penuh juga memerlukan rekod rasmi untuk
+ahli biasa, SKM, struktur yuran, AGM, dan kandungan yang akan diterbitkan.

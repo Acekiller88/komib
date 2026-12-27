@@ -587,6 +587,9 @@
     var err = validateReceiptFile(file);
     if (err) return Promise.reject(new Error(err));
     if (!profile) return Promise.reject(new Error('Profil ahli tidak dijumpai.'));
+    if (profile.member_status !== 'ACTIVE') {
+      return Promise.reject(new Error('Muat naik resit hanya tersedia selepas keahlian disahkan.'));
+    }
     var path = 'receipts/' + profile.tenant_id + '/' + profile.member_id + '/' + Date.now() + '-' + safeFileName(file.name);
     return clientRef.storage.from('komib-receipts').upload(path, file, {
       contentType: mimeFor(file), cacheControl: '3600', upsert: false
@@ -620,6 +623,9 @@
   };
 
   live.deleteMyLedgerRow = function (profile, ledgerId) {
+    if (!profile || profile.member_status !== 'ACTIVE') {
+      return Promise.reject(new Error('Tindakan hanya tersedia untuk ahli yang aktif.'));
+    }
     // RLS ledger_member_delete_own: hanya baris PENDING_TREASURER milik sendiri.
     return clientRef.from('coop_financial_ledger').delete().eq('ledger_id', ledgerId).eq('member_id', profile.member_id)
       .eq('verification_status', 'PENDING_TREASURER').select('ledger_id, receipt_storage_path').then(function (r) {
@@ -909,7 +915,7 @@
   demo.getMyProfile = function () { return demo.ensureProfile(); };
 
   demo.getMyLedger = function (profile) {
-    if (!profile) return Promise.resolve([]);
+    if (!profile || profile.member_status !== 'ACTIVE') return Promise.resolve([]);
     return Promise.resolve(demoDb.ledger.filter(function (l) { return l.member_id === profile.member_id; })
       .sort(function (a, b) { return b.recorded_at.localeCompare(a.recorded_at); }));
   };
@@ -920,6 +926,7 @@
         var err = validateReceiptFile(file);
         if (err) return reject(new Error(err));
         if (!profile) return reject(new Error('Profil ahli tidak dijumpai.'));
+        if (profile.member_status !== 'ACTIVE') return reject(new Error('Muat naik resit hanya tersedia selepas keahlian disahkan.'));
         var path = 'receipts/' + profile.tenant_id + '/' + profile.member_id + '/' + Date.now() + '-' + safeFileName(file.name);
         demoDb.receiptFiles[path] = { name: file.name, size: file.size, type: file.type || 'application/octet-stream' };
         demoDb.ledger.unshift({
@@ -940,6 +947,9 @@
   };
 
   demo.deleteMyLedgerRow = function (profile, ledgerId) {
+    if (!profile || profile.member_status !== 'ACTIVE') {
+      return Promise.reject(new Error('Tindakan hanya tersedia untuk ahli yang aktif.'));
+    }
     var idx = -1;
     demoDb.ledger.forEach(function (l, i) {
       if (l.ledger_id === ledgerId && l.member_id === profile.member_id && l.verification_status === 'PENDING_TREASURER') idx = i;

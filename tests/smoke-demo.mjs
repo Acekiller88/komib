@@ -49,6 +49,8 @@ check('AGM awam: 2 laporan (2023 + 2025)', document.querySelectorAll('#agm-list 
   document.querySelectorAll('#agm-list .agm-item').length);
 check('Nav awam: pautan Daftar Ahli', document.querySelector('#nav-auth a[href="#register"]') !== null);
 check('Hint akaun demo dipaparkan', !document.getElementById('login-demo-hint').hidden);
+check('SKM placeholder dipaparkan sebagai Belum Disahkan', document.getElementById('brand-skm').textContent.includes('[Belum Disahkan]'),
+  document.getElementById('brand-skm').textContent);
 
 console.log('\n== WHITE-LABEL & HELPERS ==');
 check('Perkhidmatan awam: 4 kad dinamik (coop_services)', document.querySelectorAll('#services-grid article.card').length === 4,
@@ -182,6 +184,16 @@ const reg = await window.KOMIB.api.signUp('uat-baru@komib.local', 'katalaluan8',
 check('signUp berjaya', !reg.needsEmailConfirm);
 const baru = (await window.KOMIB.api.listMembers()).find((m) => m.full_name === 'Ahli UAT');
 check('Ahli baru berstatus PENDING_REVIEW', Boolean(baru) && baru.member_status === 'PENDING_REVIEW');
+const pendingProfile = await window.KOMIB.api.getMyProfile();
+await window.KOMIB.guard.refreshAndRoute();
+check('Borang resit disembunyikan untuk PENDING_REVIEW', document.getElementById('receipt-form').hidden);
+let pendingReceiptBlocked = false;
+try {
+  await window.KOMIB.api.uploadReceipt(pendingProfile,
+    { entry_type: 'SHARE_CAPITAL', amount_myr: 200, receipt_ref: 'RCP-PENDING-DENIED' },
+    { size: 1024, type: 'image/png', name: 'pending.png' });
+} catch (e) { pendingReceiptBlocked = /disahkan/.test(e.message); }
+check('Ahli PENDING_REVIEW tidak boleh muat naik resit', pendingReceiptBlocked);
 
 console.log('\n== UAT-2: MUAT NAIK RESIT (DEMO) ==');
 await window.KOMIB.api.signIn('ahli@komib.local', 'demo1234');
