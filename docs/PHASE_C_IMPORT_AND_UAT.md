@@ -14,8 +14,9 @@ Sasaran: dari sifar → sistem berjalan di Vercel dengan aliran UAT
 2. Jalankan mengikut turutan (semuanya idempotent — selamat re-run):
    1. `supabase/migrations/001_komib_core_schema.sql`
    2. `supabase/migrations/002_rls_and_storage_policies.sql`
-   3. `supabase/seed.sql`
-3. Semak: **Table Editor** → 7 jadual `coop_*` wujud; **Storage** → bucket `komib-receipts` (peribadi) & `komib-public-assets` (awam).
+   3. `supabase/migrations/003_content_and_system_admin.sql`
+   4. `supabase/seed.sql`
+3. Semak: **Table Editor** → 7 jadual `coop_*` + `coop_services` wujud; **Storage** → bucket `komib-receipts` (peribadi) & `komib-public-assets` (awam).
 
 ### 1.2 Konfigurasi Auth untuk UAT
 1. **Authentication → Providers → Email**: pastikan **Enable** ✔.
@@ -25,7 +26,8 @@ Sasaran: dari sifar → sistem berjalan di Vercel dengan aliran UAT
    |---|---|---|
    | `treasurer@komib.local` | (kata laluan kuat anda) | Bendahari — **TREASURER** |
    | `secretary@komib.local` | (kata laluan kuat anda) | Setiausaha — **SECRETARY** |
-4. **Jalankan semula `seed.sql`** — skrip akan auto-hubung `user_id` → `coop_board_roles` (Zalina = TREASURER, Saidatul Farah = SECRETARY) dan `auth_user_id` → `coop_members`. Tiada PII diminta.
+   | `sysadmin@komib.local` | (kata laluan kuat anda) | Pentadbir Sistem — **SYSTEM_ADMIN** *(pilihan, untuk urus tetapan & katalog)* |
+4. **Jalankan semula `seed.sql`** — skrip akan auto-hubung `user_id` → `coop_board_roles` (Zalina = TREASURER, Saidatul Farah = SECRETARY, SysAdmin KOMIB = SYSTEM_ADMIN) dan `auth_user_id` → `coop_members`. Tiada PII diminta.
 5. *(Pilihan)* Uji RLS dengan SQL: log masuk sebagai Bendahari via app kemudian cuba sahkan ahli — mesti gagal (`42501` RLS).
 
 ---
@@ -92,6 +94,14 @@ Sasaran: dari sifar → sistem berjalan di Vercel dengan aliran UAT
 1. Log masuk `secretary@komib.local` → tab **Ahli** → **Sahkan** permohonan UAT-1 → status `ACTIVE`, tarikh masuk direkod.
 2. Tab **Laporan AGM** → **Terbitkan (AGM)** pada laporan `BOARD_APPROVED` → `AGM_ADOPTED` + tarikh terbitan; laporan muncul di halaman awam **AGM**.
 3. Tab **Galeri/Pertanyaan** — paparan & kemas kini status (kuasa board).
+
+### ✅ UAT-7 (bonus): Pentadbir Sistem — Tetapan & Kandungan
+1. Log masuk **`sysadmin@komib.local`** → Konsol 7-ALK → tab **Tetapan & Kandungan**.
+2. **Tetapan Portal**: ubah tagline & no. SKM → **Simpan** → header/hero/footer bertukar serta-merta (warna white-label turut boleh diubah di sini).
+3. **Katalog Perkhidmatan**: tambah perkhidmatan baharu → kad muncul di seksyen awam **Perkhidmatan**; Nyahaktif → hilang dari paparan awam; Edit/Padam berfungsi.
+4. **Galeri** (semua 7-ALK): tambah item dengan imej (≤ 10 MB) atau placeholder SVG → mula sebagai Draf → **Terbitkan** → muncul di galeri awam.
+5. **Laporan AGM** (semua 7-ALK): tambah laporan + PDF → Draf → Lulus Lembaga → penerbitan `AGM_ADOPTED` kekal **Setiausaha sahaja**.
+6. **Ujian negatif:** log masuk Bendahari/Setiausaha → tab Tetapan & Kandungan menunjukkan nota sekatan; panggilan API katalog/tetapan mesti gagal (RLS `services_system_admin_write` / `tenants_system_admin_manage`).
 
 ### ✅ UAT-6 (bonus): Penguatkuasaan 3-tingkat
 1. Pelawat tanpa login: nampak tenant/galeri/AGM sahaja — tiada lejar, tiada konsol.

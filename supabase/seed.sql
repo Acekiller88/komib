@@ -1,14 +1,15 @@
 -- ============================================================================
 -- seed.sql  (KOMIB — zero-PII seed data for UAT)
--- Run AFTER 001 and 002. Executed as the project owner (bypasses RLS), so the
--- 7-ALK board roster and members can be inserted before any Auth accounts exist.
+-- Run AFTER 001, 002 and 003. Executed as the project owner (bypasses RLS), so
+-- the 7-ALK board roster and members can be inserted before Auth accounts exist.
 --
 -- ZERO PII: no IC numbers, no bank accounts, no passwords, no service-role key.
 -- Names used are the publicly-listed 7-ALK portfolio holders (names only).
 --
 -- AUTO-LINKING: if you first create Supabase Auth accounts with the emails
---   treasurer@komib.local  (role TREASURER  -> Zalina)
---   secretary@komib.local  (role SECRETARY  -> Saidatul Farah)
+--   treasurer@komib.local  (role TREASURER    -> Zalina)
+--   secretary@komib.local  (role SECRETARY    -> Saidatul Farah)
+--   sysadmin@komib.local   (role SYSTEM_ADMIN -> Pentadbir Sistem)
 -- then re-run this file, the matching coop_board_roles.user_id and
 -- coop_members.auth_user_id are linked automatically (idempotent).
 -- ============================================================================
@@ -18,6 +19,7 @@ DECLARE
   v_tenant    UUID;
   v_treasurer UUID;
   v_secretary UUID;
+  v_sysadmin  UUID;
   v_d1 UUID; v_d2 UUID; v_d3 UUID; v_d4 UUID; v_d5 UUID;
 BEGIN
   -- 1) Tenant (idempotent)
@@ -31,6 +33,7 @@ BEGIN
   -- 2) Link to real Auth accounts if they already exist
   SELECT id INTO v_treasurer FROM auth.users WHERE email = 'treasurer@komib.local';
   SELECT id INTO v_secretary FROM auth.users WHERE email = 'secretary@komib.local';
+  SELECT id INTO v_sysadmin  FROM auth.users WHERE email = 'sysadmin@komib.local';
 
   -- 3) 7-ALK board roster (placeholder auth id until linked above)
   INSERT INTO coop_board_roles (user_id, tenant_id, display_name, board_role, portfolio_title) VALUES
@@ -40,7 +43,8 @@ BEGIN
     (COALESCE(v_treasurer, gen_random_uuid()), v_tenant, 'Zalina',     'TREASURER',       'Bendahari'),
     (gen_random_uuid(), v_tenant, 'Mohd Abu Sa''id', 'ALK_BUSINESS', 'ALK Perniagaan & Kewangan'),
     (gen_random_uuid(), v_tenant, 'Suhairi',    'ALK_ICT',         'ALK ICT & Digital'),
-    (gen_random_uuid(), v_tenant, 'Adilah',     'ALK_EDUCATION',   'ALK Pendidikan & Latihan')
+    (gen_random_uuid(), v_tenant, 'Adilah',     'ALK_EDUCATION',   'ALK Pendidikan & Latihan'),
+    (COALESCE(v_sysadmin, gen_random_uuid()), v_tenant, 'SysAdmin KOMIB', 'SYSTEM_ADMIN', 'Pentadbir Sistem')
   ON CONFLICT (tenant_id, board_role) DO NOTHING;
 
   -- Ensure TREASURER / SECRETARY board roles are linked even on re-run
@@ -51,6 +55,10 @@ BEGIN
   IF v_secretary IS NOT NULL THEN
     UPDATE coop_board_roles SET user_id = v_secretary
       WHERE tenant_id = v_tenant AND board_role = 'SECRETARY';
+  END IF;
+  IF v_sysadmin IS NOT NULL THEN
+    UPDATE coop_board_roles SET user_id = v_sysadmin
+      WHERE tenant_id = v_tenant AND board_role = 'SYSTEM_ADMIN';
   END IF;
 
   -- 4) Members: 7 ALK (ACTIVE) + demo members
@@ -157,5 +165,22 @@ BEGIN
   INSERT INTO coop_service_inquiries (tenant_id, organization_name, contact_person, service_interest, notes, status)
   SELECT v_tenant, 'Koperasi NRE', 'Dr. Tan', 'Laporan AGM Digital', 'Ingin automasi laporan AGM.', 'IN_REVIEW'
   WHERE NOT EXISTS (SELECT 1 FROM coop_service_inquiries WHERE tenant_id = v_tenant AND organization_name = 'Koperasi NRE');
+
+  -- 9) Katalog perkhidmatan (jadual coop_services — boleh diubahsuai Pentadbir Sistem)
+  INSERT INTO coop_services (tenant_id, title, description, icon, sort_order, is_active)
+  SELECT v_tenant, 'Modal Syer', 'Syer RM200.00 / unit — teras penyertaan ahli. Resit disahkan oleh Bendahari.', '💰', 1, TRUE
+  WHERE NOT EXISTS (SELECT 1 FROM coop_services WHERE tenant_id = v_tenant AND title = 'Modal Syer');
+
+  INSERT INTO coop_services (tenant_id, title, description, icon, sort_order, is_active)
+  SELECT v_tenant, 'Yuran Masuk & Bulanan', 'Yuran masuk RM50.00; yuran bulanan RM30.00 — direkod dalam lejar peribadi.', '🧾', 2, TRUE
+  WHERE NOT EXISTS (SELECT 1 FROM coop_services WHERE tenant_id = v_tenant AND title = 'Yuran Masuk & Bulanan');
+
+  INSERT INTO coop_services (tenant_id, title, description, icon, sort_order, is_active)
+  SELECT v_tenant, 'Dividen Tahunan', 'Dividen diisytiharkan pada AGM dan direkodkan oleh Bendahari.', '📈', 3, TRUE
+  WHERE NOT EXISTS (SELECT 1 FROM coop_services WHERE tenant_id = v_tenant AND title = 'Dividen Tahunan');
+
+  INSERT INTO coop_services (tenant_id, title, description, icon, sort_order, is_active)
+  SELECT v_tenant, 'Pendidikan Koperasi', 'Bengkel literasi koperasi & latihan tadbir urus untuk ahli.', '🎓', 4, TRUE
+  WHERE NOT EXISTS (SELECT 1 FROM coop_services WHERE tenant_id = v_tenant AND title = 'Pendidikan Koperasi');
 
 END $$;

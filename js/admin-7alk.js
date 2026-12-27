@@ -1,9 +1,11 @@
 /* ==========================================================================
    KOMIB — admin-7alk.js  (Konsol Admin 7-ALK)
    RBAC dipandu polisi RLS:
-   - SECRETARY  : sahkan ahli (PENDING_REVIEW -> ACTIVE / REJECTED), terbitkan AGM (AGM_ADOPTED)
-   - TREASURER  : lulus/tolak resit (PENDING_TREASURER -> VERIFIED / REJECTED), eksport CSV
-   - Semua 7-ALK: baca data tenant, lulus Draf AGM ke BOARD_APPROVED, urus pertanyaan
+   - SECRETARY    : sahkan ahli (PENDING_REVIEW -> ACTIVE / REJECTED), terbitkan AGM (AGM_ADOPTED)
+   - TREASURER    : lulus/tolak resit (PENDING_TREASURER -> VERIFIED / REJECTED), eksport CSV
+   - SYSTEM_ADMIN : tetapan portal (nama, SKM, warna white-label) + katalog perkhidmatan
+   - Semua 7-ALK  : baca data tenant, lulus Draf AGM ke BOARD_APPROVED, urus pertanyaan,
+                    CRUD kandungan galeri & laporan AGM (belum AGM_ADOPTED)
    Butang UI disembunyikan mengikut peranan; RLS kekal sebagai penguatkuasa sebenar.
    ========================================================================== */
 (function () {
@@ -12,7 +14,7 @@
   var ui = KOMIB.ui;
   var el = ui.el, toast = ui.toast;
 
-  var caches = { members: [], ledger: [], agm: [], gallery: [], inquiries: [], roles: [] };
+  var caches = { members: [], ledger: [], agm: [], gallery: [], inquiries: [], roles: [], services: [] };
   var current = null; // guard.state semasa render terakhir
 
   function $(sel) { return document.querySelector(sel); }
@@ -23,6 +25,7 @@
     var r = role();
     return Boolean(r) && r.board_role === name;
   }
+  function isSysAdmin() { return hasRole('SYSTEM_ADMIN'); }
   function roleLabel() {
     var r = role();
     if (!r) return '';
@@ -35,7 +38,7 @@
     var api = KOMIB.api;
     var results = await Promise.all([
       api.listMembers(), api.listLedger(), api.listAgmBoard(),
-      api.listGalleryAll(), api.listInquiries(), api.listBoardRoles()
+      api.listGalleryAll(), api.listInquiries(), api.listBoardRoles(), api.listServices()
     ]);
     caches.members = results[0];
     caches.ledger = results[1];
@@ -43,6 +46,7 @@
     caches.gallery = results[3];
     caches.inquiries = results[4];
     caches.roles = results[5];
+    caches.services = results[6];
   }
 
   function membersById() {
@@ -116,7 +120,8 @@
         { ok: hasRole('TREASURER'), text: 'Lulus / tolak resit (PENDING_TREASURER → VERIFIED / REJECTED) — Bendahari sahaja' },
         { ok: hasRole('SECRETARY'), text: 'Terbitkan laporan AGM (AGM_ADOPTED) — Setiausaha sahaja' },
         { ok: hasRole('TREASURER'), text: 'Eksport CSV lejar kewangan — Bendahari sahaja' },
-        { ok: Boolean(role()), text: 'Baca & urus data tenant (galeri, AGM draf, pertanyaan) — semua 7-ALK' }
+        { ok: isSysAdmin(), text: 'Ubahsuai tetapan portal (nama, SKM, warna white-label) & katalog perkhidmatan — Pentadbir Sistem sahaja' },
+        { ok: Boolean(role()), text: 'Baca & urus kandungan tenant (galeri, laporan AGM, pertanyaan) — semua 7-ALK' }
       ];
       items.forEach(function (i) {
         power.append(el('li', {}, [
@@ -286,6 +291,10 @@
     }
     caches.agm.forEach(function (a) {
       var actions = el('div', { class: 'table-actions' });
+      if (a.file_storage_path) {
+        actions.append(el('button', { class: 'btn btn-ghost btn-sm', type: 'button', text: 'PDF',
+          onclick: function () { viewReceipt(a.file_storage_path); } }));
+      }
       if (a.approval_status === 'DRAFT') {
         actions.append(el('button', { class: 'btn btn-ghost btn-sm btn-tactile', type: 'button', text: 'Lulus Lembaga',
           onclick: function () { setAgmStatus(a, 'BOARD_APPROVED'); } }));
@@ -294,6 +303,15 @@
         actions.append(el('button', { class: 'btn btn-ok btn-sm btn-tactile', type: 'button', text: 'Terbitkan (AGM)',
           onclick: function () {
             if (window.confirm('Terbitkan "' + ui.safeText(a.title) + '" sebagai AGM_ADOPTED?')) setAgmStatus(a, 'AGM_ADOPTED');
+          } }));
+      }
+      // Kandungan: edit meta & padam hanya untuk laporan yang belum diterima pakai AGM.
+      if (a.approval_status !== 'AGM_ADOPTED') {
+        actions.append(el('button', { class: 'btn btn-ghost btn-sm', type: 'button', text: 'Edit',
+          onclick: function () { fillAgmForm(a); } }));
+        actions.append(el('button', { class: 'btn btn-danger btn-sm', type: 'button', text: 'Padam',
+          onclick: function () {
+            if (window.confirm('Padam laporan "' + ui.safeText(a.title) + '"?')) deleteAgmConfirm(a);
           } }));
       }
       if (!actions.childNodes.length) actions.append(el('span', { class: 'muted small', text: '—' }));
@@ -328,12 +346,22 @@
     if (!host) return;
     host.textContent = '';
     if (!caches.gallery.length) {
-      host.append(el('div', { class: 'empty-state', text: 'Tiada item galeri. Muat naik imej ke bucket komib-public-assets di Supabase Studio.' }));
+      host.append(el('div', { class: 'empty-state', text: 'Tiada item galeri. Tambah item pertama menggunakan borang di atas.' }));
       return;
     }
     caches.gallery.forEach(function (g) {
       var img = el('img', { class: 'gallery-img', src: ui.safeText(g.image_url), alt: ui.safeText(g.title) });
       img.addEventListener('error', function () { img.style.display = 'none'; });
+      var manage = el('div', { class: 'table-actions', style: 'margin-top:10px' });
+      manage.append(el('button', { class: 'btn btn-ghost btn-sm btn-tactile', type: 'button',
+        text: g.is_published ? 'Sorok (Draf)' : 'Terbitkan',
+        onclick: function () { toggleGalleryPublish(g); } }));
+      manage.append(el('button', { class: 'btn btn-ghost btn-sm', type: 'button', text: 'Edit',
+        onclick: function () { fillGalleryForm(g); } }));
+      manage.append(el('button', { class: 'btn btn-danger btn-sm', type: 'button', text: 'Padam',
+        onclick: function () {
+          if (window.confirm('Padam item galeri "' + ui.safeText(g.title) + '"?')) deleteGalleryConfirm(g);
+        } }));
       host.append(el('article', { class: 'card card-elevate gallery-item' }, [
         img,
         el('div', { class: 'gallery-body' }, [
@@ -343,7 +371,8 @@
             el('span', { class: 'small muted', text: ui.fmtDate(g.event_date) })
           ]),
           el('h3', { text: g.title }),
-          el('p', { class: 'small muted', text: ui.safeText(g.caption) })
+          el('p', { class: 'small muted', text: ui.safeText(g.caption) }),
+          manage
         ])
       ]));
     });
@@ -388,6 +417,324 @@
     });
   }
 
+  /* ==========================================================================
+     KANDUNGAN & TETAPAN
+     - Tetapan Portal (coop_tenants) + Katalog Perkhidmatan (coop_services):
+       SYSTEM_ADMIN sahaja (RLS: tenants_system_admin_manage / services_system_admin_write)
+     - Galeri (coop_gallery_items) & Laporan AGM (coop_agm_reports): semua 7-ALK
+     ========================================================================== */
+
+  function fillFormMode(formId, prefix, editing, titleAdd, titleEdit) {
+    var title = $('#' + prefix + '-form-title');
+    var submit = $('#' + prefix + '-submit');
+    var cancel = $('#' + prefix + '-cancel');
+    var editId = $('#' + prefix + '-edit-id');
+    if (title) title.textContent = editing ? titleEdit : titleAdd;
+    if (submit) submit.textContent = editing ? 'Kemas Kini' : titleAdd;
+    if (cancel) cancel.hidden = !editing;
+    if (editId) editId.value = editing ? String(editing) : '';
+    void formId;
+  }
+
+  function clearGalleryForm() {
+    var f = $('#gallery-form');
+    if (!f) return;
+    f.reset();
+    fillFormMode('gallery-form', 'gallery', null, 'Tambah Item', 'Kemas Kini Item Galeri');
+  }
+
+  function fillGalleryForm(g) {
+    $('#gallery-edit-id') && ($('#gallery-edit-id').value = g.gallery_id);
+    $('#gallery-title') && ($('#gallery-title').value = ui.safeText(g.title));
+    $('#gallery-category') && ($('#gallery-category').value = ui.safeText(g.category, 'EVENTS'));
+    $('#gallery-date') && ($('#gallery-date').value = ui.safeText(g.event_date, ''));
+    $('#gallery-caption') && ($('#gallery-caption').value = ui.safeText(g.caption, ''));
+    fillFormMode('gallery-form', 'gallery', g.gallery_id, 'Tambah Item', 'Kemas Kini Item Galeri');
+    $('#gallery-form') && $('#gallery-form').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
+  function bindGalleryOnce() {
+    var f = $('#gallery-form');
+    if (!f || f.dataset.bound === '1') return;
+    f.dataset.bound = '1';
+    $('#gallery-cancel').addEventListener('click', clearGalleryForm);
+    f.addEventListener('submit', async function (ev) {
+      ev.preventDefault();
+      var editId = $('#gallery-edit-id').value;
+      var item = {
+        title: $('#gallery-title').value.trim(),
+        category: $('#gallery-category').value,
+        event_date: $('#gallery-date').value || null,
+        caption: $('#gallery-caption').value.trim()
+      };
+      if (!item.title) { toast('Tajuk galeri diperlukan.', 'err'); return; }
+      var fileInput = $('#gallery-file');
+      var file = fileInput && fileInput.files && fileInput.files[0];
+      var err = KOMIB.api.validatePublicAssetFile(file);
+      if (err) { toast(err, 'err'); return; }
+      var btn = f.querySelector('button[type="submit"]');
+      if (btn) btn.disabled = true;
+      try {
+        if (editId) {
+          await KOMIB.api.updateGalleryItem(editId, item);
+          toast('Item galeri dikemas kini.', 'ok');
+        } else {
+          await KOMIB.api.createGalleryItem(item, file);
+          toast('Item galeri ditambah (Draf) — terbitkan bila sedia.', 'ok');
+        }
+        clearGalleryForm();
+        await reloadTab(renderGalleryAdmin);
+      } catch (err2) {
+        toast('Gagal simpan galeri: ' + ui.safeText(err2.message || err2), 'err');
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    });
+  }
+
+  async function toggleGalleryPublish(g) {
+    try {
+      await KOMIB.api.updateGalleryItem(g.gallery_id, { is_published: !g.is_published });
+      toast(ui.safeText(g.title) + (g.is_published ? ' → Draf' : ' → Diterbitkan'), 'ok');
+      await reloadTab(renderGalleryAdmin);
+    } catch (err) {
+      toast('Gagal: ' + ui.safeText(err.message || err), 'err');
+    }
+  }
+
+  async function deleteGalleryConfirm(g) {
+    try {
+      await KOMIB.api.deleteGalleryItem(g.gallery_id);
+      toast('Item galeri dipadam.', 'ok');
+      await reloadTab(renderGalleryAdmin);
+    } catch (err) {
+      toast('Gagal padam: ' + ui.safeText(err.message || err), 'err');
+    }
+  }
+
+  function clearAgmForm() {
+    var f = $('#agm-form');
+    if (!f) return;
+    f.reset();
+    fillFormMode('agm-form', 'agm', null, 'Tambah Laporan', 'Kemas Kini Laporan AGM');
+  }
+
+  function fillAgmForm(a) {
+    $('#agm-edit-id') && ($('#agm-edit-id').value = a.report_id);
+    $('#agm-year') && ($('#agm-year').value = ui.safeNum(a.session_year));
+    $('#agm-title') && ($('#agm-title').value = ui.safeText(a.title));
+    $('#agm-summary') && ($('#agm-summary').value = ui.safeText(a.summary, ''));
+    fillFormMode('agm-form', 'agm', a.report_id, 'Tambah Laporan', 'Kemas Kini Laporan AGM');
+    $('#agm-form') && $('#agm-form').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
+  function bindAgmFormOnce() {
+    var f = $('#agm-form');
+    if (!f || f.dataset.bound === '1') return;
+    f.dataset.bound = '1';
+    $('#agm-cancel').addEventListener('click', clearAgmForm);
+    f.addEventListener('submit', async function (ev) {
+      ev.preventDefault();
+      var editId = $('#agm-edit-id').value;
+      var rep = {
+        session_year: Number($('#agm-year').value),
+        title: $('#agm-title').value.trim(),
+        summary: $('#agm-summary').value.trim()
+      };
+      if (!Number.isFinite(rep.session_year) || rep.session_year < 2000) { toast('Sesi/tahun tidak sah.', 'err'); return; }
+      if (!rep.title) { toast('Tajuk laporan diperlukan.', 'err'); return; }
+      var fileInput = $('#agm-file');
+      var file = fileInput && fileInput.files && fileInput.files[0];
+      var err = KOMIB.api.validatePublicAssetFile(file);
+      if (err) { toast(err, 'err'); return; }
+      var btn = f.querySelector('button[type="submit"]');
+      if (btn) btn.disabled = true;
+      try {
+        if (editId) {
+          await KOMIB.api.updateAgmMeta(editId, rep);
+          toast('Laporan AGM dikemas kini.', 'ok');
+        } else {
+          await KOMIB.api.createAgmReport(rep, file);
+          toast('Laporan AGM ditambah (Draf).', 'ok');
+        }
+        clearAgmForm();
+        await reloadTab(renderAgm, renderSummary);
+      } catch (err2) {
+        toast('Gagal simpan AGM: ' + ui.safeText(err2.message || err2), 'err');
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    });
+  }
+
+  async function deleteAgmConfirm(a) {
+    try {
+      await KOMIB.api.deleteAgmReport(a.report_id);
+      toast('Laporan AGM dipadam.', 'ok');
+      await reloadTab(renderAgm, renderSummary);
+    } catch (err) {
+      toast('Gagal padam: ' + ui.safeText(err.message || err), 'err');
+    }
+  }
+
+  /* ---------- Tetapan Portal (SYSTEM_ADMIN) ---------- */
+
+  function renderSettingsAdmin() {
+    var sysOnly = $('#sysadmin-only');
+    var sysNote = $('#sysadmin-note');
+    if (sysOnly) sysOnly.hidden = !isSysAdmin();
+    if (sysNote) sysNote.hidden = isSysAdmin();
+    if (!isSysAdmin()) return;
+    var t = current.tenant || {};
+    $('#set-name') && ($('#set-name').value = ui.safeText(t.coop_name));
+    $('#set-skm') && ($('#set-skm').value = ui.safeText(t.skm_reg_no, ''));
+    $('#set-tagline') && ($('#set-tagline').value = ui.safeText(t.tagline, ''));
+    if ($('#set-primary') && /^#[0-9a-fA-F]{6}$/.test(ui.safeText(t.primary_hex))) $('#set-primary').value = t.primary_hex;
+    if ($('#set-accent') && /^#[0-9a-fA-F]{6}$/.test(ui.safeText(t.accent_hex))) $('#set-accent').value = t.accent_hex;
+  }
+
+  function bindSettingsOnce() {
+    var f = $('#settings-form');
+    if (!f || f.dataset.bound === '1') return;
+    f.dataset.bound = '1';
+    f.addEventListener('submit', async function (ev) {
+      ev.preventDefault();
+      var patch = {
+        coop_name: $('#set-name').value.trim(),
+        skm_reg_no: $('#set-skm').value.trim(),
+        tagline: $('#set-tagline').value.trim(),
+        primary_hex: $('#set-primary').value,
+        accent_hex: $('#set-accent').value
+      };
+      if (!patch.coop_name) { toast('Nama koperasi diperlukan.', 'err'); return; }
+      var btn = f.querySelector('button[type="submit"]');
+      if (btn) btn.disabled = true;
+      try {
+        await KOMIB.api.updateTenantSettings(patch);
+        // Pakai warna tenant baru hanya jika pengguna belum pilih tema manual.
+        try {
+          if (!window.localStorage.getItem('komib-theme') && KOMIB.whiteLabel) {
+            KOMIB.whiteLabel.applyTenantCustom(patch.primary_hex, patch.accent_hex);
+          }
+        } catch (e) { /* aba */ }
+        toast('Tetapan portal disimpan — dipaparkan serta-merta.', 'ok');
+        await KOMIB.guard.refreshAndRoute(); // segar semula jenama/hero/footer + konsol
+      } catch (err) {
+        toast('Gagal simpan tetapan: ' + ui.safeText(err.message || err), 'err');
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    });
+  }
+
+  /* ---------- Katalog Perkhidmatan (SYSTEM_ADMIN) ---------- */
+
+  function renderServicesAdmin() {
+    var tbody = $('#services-body');
+    if (!tbody || !isSysAdmin()) return;
+    tbody.textContent = '';
+    if (!caches.services.length) {
+      tbody.append(el('tr', {}, [el('td', { colspan: '5', class: 'muted', text: 'Tiada perkhidmatan — tambah menggunakan borang di atas.' })]));
+      return;
+    }
+    caches.services.forEach(function (s) {
+      var actions = el('div', { class: 'table-actions' });
+      actions.append(el('button', { class: 'btn btn-ghost btn-sm', type: 'button', text: 'Edit',
+        onclick: function () { fillSvcForm(s); } }));
+      actions.append(el('button', { class: 'btn btn-ghost btn-sm btn-tactile', type: 'button',
+        text: s.is_active ? 'Nyahaktif' : 'Aktifkan',
+        onclick: function () { saveServiceToggle(s); } }));
+      actions.append(el('button', { class: 'btn btn-danger btn-sm', type: 'button', text: 'Padam',
+        onclick: function () {
+          if (window.confirm('Padam perkhidmatan "' + ui.safeText(s.title) + '"?')) deleteServiceConfirm(s);
+        } }));
+      tbody.append(el('tr', {}, [
+        el('td', { class: 'icon-badge', text: ui.safeText(s.icon, '✨'), style: 'width:44px' }),
+        el('td', {}, [
+          el('div', { text: s.title }),
+          el('div', { class: 'small muted', text: ui.safeText(s.description) })
+        ]),
+        el('td', { class: 'mono', text: ui.safeNum(s.sort_order) }),
+        el('td', {}, [ui.badge(s.is_active ? 'ACTIVE' : 'SUSPENDED')]),
+        el('td', {}, [actions])
+      ]));
+    });
+  }
+
+  function clearSvcForm() {
+    var f = $('#svc-form');
+    if (!f) return;
+    f.reset();
+    $('#svc-sort').value = '0';
+    $('#svc-active').checked = true;
+    fillFormMode('svc-form', 'svc', null, 'Tambah', 'Kemas Kini Perkhidmatan');
+  }
+
+  function fillSvcForm(s) {
+    $('#svc-edit-id') && ($('#svc-edit-id').value = s.service_id);
+    $('#svc-title') && ($('#svc-title').value = ui.safeText(s.title));
+    $('#svc-icon') && ($('#svc-icon').value = ui.safeText(s.icon, ''));
+    $('#svc-desc') && ($('#svc-desc').value = ui.safeText(s.description, ''));
+    $('#svc-sort') && ($('#svc-sort').value = ui.safeNum(s.sort_order));
+    $('#svc-active') && ($('#svc-active').checked = Boolean(s.is_active));
+    fillFormMode('svc-form', 'svc', s.service_id, 'Tambah', 'Kemas Kini Perkhidmatan');
+    $('#svc-form') && $('#svc-form').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
+  function bindServicesOnce() {
+    var f = $('#svc-form');
+    if (!f || f.dataset.bound === '1') return;
+    f.dataset.bound = '1';
+    $('#svc-cancel').addEventListener('click', clearSvcForm);
+    f.addEventListener('submit', async function (ev) {
+      ev.preventDefault();
+      var svc = {
+        service_id: $('#svc-edit-id').value || null,
+        title: $('#svc-title').value.trim(),
+        icon: $('#svc-icon').value.trim(),
+        description: $('#svc-desc').value.trim(),
+        sort_order: Number($('#svc-sort').value) || 0,
+        is_active: $('#svc-active').checked
+      };
+      if (!svc.title) { toast('Tajuk perkhidmatan diperlukan.', 'err'); return; }
+      var btn = f.querySelector('button[type="submit"]');
+      if (btn) btn.disabled = true;
+      try {
+        await KOMIB.api.saveService(svc);
+        toast(svc.service_id ? 'Perkhidmatan dikemas kini.' : 'Perkhidmatan ditambah.', 'ok');
+        clearSvcForm();
+        await reloadTab(renderServicesAdmin);
+      } catch (err) {
+        toast('Gagal simpan: ' + ui.safeText(err.message || err), 'err');
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    });
+  }
+
+  async function saveServiceToggle(s) {
+    try {
+      await KOMIB.api.saveService({
+        service_id: s.service_id, title: s.title, icon: s.icon,
+        description: s.description, sort_order: s.sort_order, is_active: !s.is_active
+      });
+      toast(ui.safeText(s.title) + (s.is_active ? ' → Tidak aktif' : ' → Aktif'), 'ok');
+      await reloadTab(renderServicesAdmin);
+    } catch (err) {
+      toast('Gagal: ' + ui.safeText(err.message || err), 'err');
+    }
+  }
+
+  async function deleteServiceConfirm(s) {
+    try {
+      await KOMIB.api.deleteService(s.service_id);
+      toast('Perkhidmatan dipadam.', 'ok');
+      await reloadTab(renderServicesAdmin);
+    } catch (err) {
+      toast('Gagal padam: ' + ui.safeText(err.message || err), 'err');
+    }
+  }
+
   /* ------------------------------ Render --------------------------------- */
 
   async function reloadTab() {
@@ -424,6 +771,12 @@
     renderAgm();
     renderGalleryAdmin();
     renderInquiries();
+    renderSettingsAdmin();
+    renderServicesAdmin();
+    bindGalleryOnce();
+    bindAgmFormOnce();
+    bindSettingsOnce();
+    bindServicesOnce();
   }
 
   KOMIB.coreReady.then(function () {

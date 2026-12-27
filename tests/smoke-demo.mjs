@@ -51,6 +51,8 @@ check('Nav awam: pautan Daftar Ahli', document.querySelector('#nav-auth a[href="
 check('Hint akaun demo dipaparkan', !document.getElementById('login-demo-hint').hidden);
 
 console.log('\n== WHITE-LABEL & HELPERS ==');
+check('Perkhidmatan awam: 4 kad dinamik (coop_services)', document.querySelectorAll('#services-grid article.card').length === 4,
+  document.querySelectorAll('#services-grid article.card').length);
 window.KOMIB.whiteLabel.applyTheme('emerald');
 check('Tema Emerald digunakan', document.documentElement.getAttribute('data-theme') === 'emerald');
 window.KOMIB.whiteLabel.applyTheme('royal');
@@ -112,6 +114,67 @@ check('AGM DRAFT → BOARD_APPROVED → AGM_ADOPTED', (await window.KOMIB.api.li
   .find((a) => a.report_id === draftAgm.report_id).approval_status === 'AGM_ADOPTED');
 check('AGM awam kini 3 laporan', (await window.KOMIB.api.listAgmPublic()).length === 3,
   (await window.KOMIB.api.listAgmPublic()).length);
+
+console.log('\n== NEGATIF: TETAPAN/KATALOG BUKAN PENTADBIR SISTEM ==');
+await window.KOMIB.api.signOut();
+await window.KOMIB.api.signIn('secretary@komib.local', 'demo1234');
+let svcDenied = false;
+try { await window.KOMIB.api.saveService({ title: 'X', is_active: true }); } catch (e) { svcDenied = true; }
+check('Setiausaha TIDAK boleh ubah katalog (SYSTEM_ADMIN sahaja)', svcDenied);
+let setDenied = false;
+try { await window.KOMIB.api.updateTenantSettings({ tagline: 'X' }); } catch (e) { setDenied = true; }
+check('Setiausaha TIDAK boleh ubah tetapan portal', setDenied);
+
+console.log('\n== PENTADBIR SISTEM (SYSTEM_ADMIN): TETAPAN & KANDUNGAN ==');
+await window.KOMIB.api.signOut();
+await window.KOMIB.api.signIn('sysadmin@komib.local', 'demo1234');
+await window.KOMIB.guard.refreshAndRoute();
+await sleep(700);
+check('View admin aktif untuk Pentadbir Sistem', document.body.dataset.activeView === 'admin');
+check('Identiti: SysAdmin KOMIB', document.getElementById('admin-identity').textContent.includes('SysAdmin KOMIB'));
+check('Ruang Pentadbir Sistem dipapar', !document.getElementById('sysadmin-only').hidden);
+check('Nota sekatan disembunyikan untuk sysadmin', document.getElementById('sysadmin-note').hidden);
+check('Borang tetapan diisi nama tenant', document.getElementById('set-name').value === 'Koperasi MIMOS Berhad',
+  document.getElementById('set-name').value);
+
+await window.KOMIB.api.updateTenantSettings({ tagline: 'UAT Tagline 2026', skm_reg_no: 'SKM-UAT-001' });
+const tenantNow = await window.KOMIB.api.getTenant();
+check('Tetapan tersimpan (tagline + no. SKM)', tenantNow.tagline === 'UAT Tagline 2026' && tenantNow.skm_reg_no === 'SKM-UAT-001',
+  tenantNow.tagline + '/' + tenantNow.skm_reg_no);
+await window.KOMIB.guard.refreshAndRoute();
+await sleep(400);
+check('Hero memaparkan tagline baharu', document.getElementById('hero-tagline').textContent.includes('UAT Tagline 2026'));
+check('Hero chip memaparkan no. SKM baharu', document.getElementById('brand-skm').textContent.includes('SKM-UAT-001'));
+
+check('Validasi aset awam: 11 MB ditolak',
+  typeof window.KOMIB.api.validatePublicAssetFile({ size: 11e6, type: 'image/png', name: 'besar.png' }) === 'string');
+check('Validasi aset awam: SVG diterima',
+  window.KOMIB.api.validatePublicAssetFile({ size: 100, type: 'image/svg+xml', name: 'x.svg' }) === null);
+
+const svcCount0 = (await window.KOMIB.api.listServices()).length;
+await window.KOMIB.api.saveService({ title: 'Perkhidmatan UAT', icon: '🧪', description: 'Ujian', sort_order: 9, is_active: true });
+check('Perkhidmatan ditambah (' + svcCount0 + '→' + (svcCount0 + 1) + ')', (await window.KOMIB.api.listServices()).length === svcCount0 + 1);
+const newSvc = (await window.KOMIB.api.listServices()).find((s) => s.title === 'Perkhidmatan UAT');
+await window.KOMIB.api.saveService({ ...newSvc, is_active: false });
+check('Perkhidmatan dinyahaktif', (await window.KOMIB.api.listServices()).find((s) => s.service_id === newSvc.service_id).is_active === false);
+await window.KOMIB.api.deleteService(newSvc.service_id);
+check('Perkhidmatan dipadam (kembali ' + svcCount0 + ')', (await window.KOMIB.api.listServices()).length === svcCount0);
+
+const galCount0 = (await window.KOMIB.api.listGalleryAll()).length;
+await window.KOMIB.api.createGalleryItem({ title: 'Galeri UAT', category: 'EVENTS', caption: 'Ujian', event_date: null });
+check('Item galeri ditambah (Draf)', (await window.KOMIB.api.listGalleryAll()).length === galCount0 + 1);
+const newGal = (await window.KOMIB.api.listGalleryAll()).find((g) => g.title === 'Galeri UAT');
+await window.KOMIB.api.updateGalleryItem(newGal.gallery_id, { is_published: true });
+check('Galeri diterbitkan', (await window.KOMIB.api.listGalleryAll()).find((g) => g.gallery_id === newGal.gallery_id).is_published === true);
+await window.KOMIB.api.deleteGalleryItem(newGal.gallery_id);
+check('Item galeri dipadam', (await window.KOMIB.api.listGalleryAll()).length === galCount0);
+
+const agmCount0 = (await window.KOMIB.api.listAgmBoard()).length;
+await window.KOMIB.api.createAgmReport({ session_year: 2026, title: 'Laporan UAT AGM 2026', summary: 'Ujian' });
+check('Laporan AGM ditambah (Draf)', (await window.KOMIB.api.listAgmBoard()).length === agmCount0 + 1);
+const newAgm = (await window.KOMIB.api.listAgmBoard()).find((a) => a.title === 'Laporan UAT AGM 2026');
+await window.KOMIB.api.deleteAgmReport(newAgm.report_id);
+check('Laporan AGM dipadam', (await window.KOMIB.api.listAgmBoard()).length === agmCount0);
 
 console.log('\n== UAT-1: PENDAFTARAN AHLI (DEMO) ==');
 await window.KOMIB.api.signOut();

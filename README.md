@@ -14,6 +14,7 @@ Portal rasmi **Koperasi MIMOS Berhad (KOMIB)** — penanda aras produk **White-L
    | `treasurer@komib.local` | Bendahari — lulus/tolak resit, eksport CSV |
    | `secretary@komib.local` | Setiausaha — sahkan ahli, terbitkan AGM |
    | `chairman@komib.local` | Pengerusi — paparan board |
+   | `sysadmin@komib.local` | Pentadbir Sistem — tetapan portal, katalog perkhidmatan |
    | `ahli@komib.local` | Ahli — portal & lejar peribadi |
 
 2. Untuk **mod Live**: `cp .env.example .env.local`, isikan kunci, kemudian jalankan:
@@ -39,7 +40,8 @@ komib-portal/
 ├── supabase/
 │   ├── migrations/001_komib_core_schema.sql     # 7 jadual multi-tenant + indeks + trigger
 │   ├── migrations/002_rls_and_storage_policies.sql  # RLS + RBAC + 2 bucket storage
-│   └── seed.sql                      # Data benih Zero-PII (tenant KOMIB + 7 ALK + contoh UAT)
+│   ├── migrations/003_content_and_system_admin.sql  # Peranan SYSTEM_ADMIN + katalog coop_services
+│   └── seed.sql                      # Data benih Zero-PII (tenant KOMIB + 8 ALK + katalog + UAT)
 ├── docs/PHASE_C_IMPORT_AND_UAT.md    # Panduan langkah-demi-langkah import & smoke test
 ├── .github/workflows/security-check.yml  # Imbasan rahsia + sintaks sebelum merge
 ├── vercel.json                       # Build command + header keselamatan
@@ -69,9 +71,10 @@ Jalankan dalam **SQL Editor** mengikut turutan (setiap satu idempotent):
 
 1. `supabase/migrations/001_komib_core_schema.sql` — 7 jadual: `coop_tenants`, `coop_board_roles`, `coop_members`, `coop_financial_ledger`, `coop_gallery_items`, `coop_agm_reports`, `coop_service_inquiries`.
 2. `supabase/migrations/002_rls_and_storage_policies.sql` — RLS + polisi RBAC + bucket `komib-receipts` (peribadi, 5 MB, PDF/JPG/PNG) & `komib-public-assets` (awam, 10 MB).
-3. `supabase/seed.sql` — tenant KOMIB, roster 7-ALK, contoh ahli/lejar/AGM/pertanyaan (**Zero-PII**).
+3. `supabase/migrations/003_content_and_system_admin.sql` — peranan `SYSTEM_ADMIN` (Pentadbir Sistem) + jadual katalog `coop_services` + tetapan portal dikawal Pentadbir Sistem.
+4. `supabase/seed.sql` — tenant KOMIB, roster 7-ALK + Pentadbir Sistem, katalog perkhidmatan, contoh ahli/lejar/AGM/pertanyaan (**Zero-PII**).
 
-**Pemetaan akaun Auth:** cipta pengguna Auth (cth. `treasurer@komib.local`, `secretary@komib.local`), kemudian **jalankan semula `seed.sql`** — `user_id`/`auth_user_id` akan dihubungkan automatik. Langkah penuh di [docs/PHASE_C_IMPORT_AND_UAT.md](docs/PHASE_C_IMPORT_AND_UAT.md).
+**Pemetaan akaun Auth:** cipta pengguna Auth (cth. `treasurer@komib.local`, `secretary@komib.local`, `sysadmin@komib.local`), kemudian **jalankan semula `seed.sql`** — `user_id`/`auth_user_id` akan dihubungkan automatik. Langkah penuh di [docs/PHASE_C_IMPORT_AND_UAT.md](docs/PHASE_C_IMPORT_AND_UAT.md).
 
 ### Matriks RBAC (RLS ialah penguatkuasa sebenar)
 
@@ -79,7 +82,8 @@ Jalankan dalam **SQL Editor** mengikut turutan (setiap satu idempotent):
 |---|---|
 | **TREASURER** (Bendahari) | `PENDING_TREASURER → VERIFIED / REJECTED` (resit syer/yuran) · Eksport CSV lejar |
 | **SECRETARY** (Setiausaha) | `PENDING_REVIEW → ACTIVE` (sahkan ahli) · `AGM_ADOPTED` (terbitkan AGM) |
-| Semua 7-ALK | Baca/urus data tenant; AGM `DRAFT → BOARD_APPROVED` |
+| **SYSTEM_ADMIN** (Pentadbir Sistem) | Tetapan portal: nama, tagline, no. SKM, warna white-label · Katalog Perkhidmatan (tambah/edit/aktif/padam) |
+| Semua 7-ALK | Baca/urus kandungan tenant: galeri & laporan AGM (belum AGM_ADOPTED); AGM `DRAFT → BOARD_APPROVED` |
 | Ahli (auth) | Profil & lejar sendiri; muat naik resit sendiri; tarik balik resit menunggu |
 | Awam (anon) | Info tenant aktif, galeri diterbitkan, AGM diluluskan/diterima pakai, hantar pertanyaan |
 
@@ -118,5 +122,5 @@ Panduan penuh langkah-demi-langkah (SQL → akaun Auth → GitHub → Vercel →
 
 ```bash
 npm install jsdom           # dependency ujian sahaja — tiada build untuk aplikasi
-node tests/smoke-demo.mjs   # 42 ujian: RBAC 7-ALK, kelulusan resit, CSV, AGM, tema, keselamatan
+node tests/smoke-demo.mjs   # 63 ujian: RBAC 7-ALK + Pentadbir Sistem, kelulusan resit, CSV, AGM, katalog, galeri, tetapan portal, tema, keselamatan
 ```

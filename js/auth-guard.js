@@ -214,9 +214,36 @@
     var nameEl = $('#brand-name');
     var taglineEl = $('#brand-tagline');
     var heroTag = $('#hero-tagline');
+    var skm = 'Reg. SKM: ' + (t.skm_reg_no || '[Belum Disahkan]');
+    var skmEl = $('#brand-skm');
+    var footerEl = $('#footer-reg');
     if (nameEl && t.coop_name) nameEl.textContent = t.coop_name;
     if (taglineEl && t.tenant_code) taglineEl.textContent = t.tenant_code;
     if (heroTag && t.tagline) heroTag.textContent = t.tagline;
+    if (skmEl) skmEl.textContent = skm;
+    if (footerEl) footerEl.textContent = skm + ' · Entiti berasingan daripada MIMOS Academy Sdn. Bhd.';
+  }
+
+  /* Paparan awam: katalog perkhidmatan dinamik (coop_services.is_active) */
+  function renderServices() {
+    var grid = $('#services-grid');
+    if (!grid) return;
+    KOMIB.api.listServices().then(function (rows) {
+      grid.textContent = '';
+      var active = rows.filter(function (s) { return s.is_active !== false; })
+        .sort(function (a, b) { return ui.safeNum(a.sort_order) - ui.safeNum(b.sort_order); });
+      if (!active.length) {
+        grid.append(el('div', { class: 'empty-state', text: 'Katalog perkhidmatan akan diumumkan tidak lama lagi.' }));
+        return;
+      }
+      active.forEach(function (s) {
+        grid.append(el('article', { class: 'card card-elevate' }, [
+          el('div', { class: 'icon-badge', text: ui.safeText(s.icon, '✨') }),
+          el('h3', { text: s.title }),
+          el('p', { class: 'small muted', text: ui.safeText(s.description) })
+        ]));
+      });
+    }).catch(function (err) { console.warn('[KOMIB] services:', err); });
   }
 
   /* ------------------------- Pengikatan borang --------------------------- */
@@ -351,6 +378,7 @@
         el('div', {}, [el('code', { text: 'treasurer@komib.local' }), ' — Bendahari (lulus/tolak resit, eksport CSV)']),
         el('div', {}, [el('code', { text: 'secretary@komib.local' }), ' — Setiausaha (sahkan ahli, terbitkan AGM)']),
         el('div', {}, [el('code', { text: 'chairman@komib.local' }), ' — Pengerusi (paparan board)']),
+        el('div', {}, [el('code', { text: 'sysadmin@komib.local' }), ' — Pentadbir Sistem (tetapan & katalog)']),
         el('div', {}, [el('code', { text: 'ahli@komib.local' }), ' — Ahli biasa (portal & lejar peribadi)'])
       ])
     );
@@ -425,6 +453,7 @@
     bindReceiptUpload();
     bindDemoHint();
     renderPublicSections();
+    renderServices();
     KOMIB.api.onChange(function () { refreshAndRoute(); });
     refreshAndRoute();
   }).catch(function (err) {

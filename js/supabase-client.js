@@ -115,7 +115,8 @@
     TREASURER: 'Bendahari',
     ALK_BUSINESS: 'ALK Perniagaan',
     ALK_ICT: 'ALK ICT',
-    ALK_EDUCATION: 'ALK Pendidikan'
+    ALK_EDUCATION: 'ALK Pendidikan',
+    SYSTEM_ADMIN: 'Pentadbir Sistem'
   };
 
   var ui = {
@@ -209,7 +210,14 @@
         { user_id: 'demo-user-treasurer', tenant_id: T, display_name: 'Zalina', board_role: 'TREASURER', portfolio_title: 'Bendahari' },
         { user_id: 'demo-user-seat5', tenant_id: T, display_name: "Mohd Abu Sa'id", board_role: 'ALK_BUSINESS', portfolio_title: 'ALK Perniagaan & Kewangan' },
         { user_id: 'demo-user-seat6', tenant_id: T, display_name: 'Suhairi', board_role: 'ALK_ICT', portfolio_title: 'ALK ICT & Digital' },
-        { user_id: 'demo-user-seat7', tenant_id: T, display_name: 'Adilah', board_role: 'ALK_EDUCATION', portfolio_title: 'ALK Pendidikan & Latihan' }
+        { user_id: 'demo-user-seat7', tenant_id: T, display_name: 'Adilah', board_role: 'ALK_EDUCATION', portfolio_title: 'ALK Pendidikan & Latihan' },
+        { user_id: 'demo-user-sysadmin', tenant_id: T, display_name: 'SysAdmin KOMIB', board_role: 'SYSTEM_ADMIN', portfolio_title: 'Pentadbir Sistem' }
+      ],
+      services: [
+        { service_id: 's-1', tenant_id: T, title: 'Modal Syer', description: 'Syer RM200.00 / unit — teras penyertaan ahli. Resit disahkan oleh Bendahari.', icon: '💰', sort_order: 1, is_active: true },
+        { service_id: 's-2', tenant_id: T, title: 'Yuran Masuk & Bulanan', description: 'Yuran masuk RM50.00; yuran bulanan RM30.00 — direkod dalam lejar peribadi.', icon: '🧾', sort_order: 2, is_active: true },
+        { service_id: 's-3', tenant_id: T, title: 'Dividen Tahunan', description: 'Dividen diisytiharkan pada AGM dan direkodkan oleh Bendahari.', icon: '📈', sort_order: 3, is_active: true },
+        { service_id: 's-4', tenant_id: T, title: 'Pendidikan Koperasi', description: 'Bengkel literasi koperasi & latihan tadbir urus untuk ahli.', icon: '🎓', sort_order: 4, is_active: true }
       ],
       ledger: [
         L('l-1', 'm-0001', 'SHARE_CAPITAL', 200, 'RCP-KMB0001-SYER', 'PENDING_TREASURER', '2024-03-05'),
@@ -251,14 +259,27 @@
         { inquiry_id: 'i-3', tenant_id: T, organization_name: 'Koperasi NRE', contact_person: 'Dr. Tan',
           service_interest: 'Laporan AGM Digital', notes: 'Ingin automasi laporan AGM.', status: 'IN_REVIEW', created_at: '2025-09-18T09:00:00Z' }
       ],
-      receiptFiles: {}
+      receiptFiles: {},
+      publicFiles: {}
     };
   }
 
   function demoLoad() {
     try {
       var raw = localStorage.getItem(DEMO_DB_KEY);
-      if (raw) { var parsed = JSON.parse(raw); if (parsed && parsed.tenant) return parsed; }
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        if (parsed && parsed.tenant) {
+          // Naik taraf stor lama (sebelum v1.1): tambah medan baharu.
+          if (!Array.isArray(parsed.services)) parsed.services = demoSeed().services;
+          if (!parsed.publicFiles) parsed.publicFiles = {};
+          if (!parsed.boardRoles.some(function (r) { return r.board_role === 'SYSTEM_ADMIN'; })) {
+            parsed.boardRoles.push({ user_id: 'demo-user-sysadmin', tenant_id: parsed.tenant.tenant_id,
+              display_name: 'SysAdmin KOMIB', board_role: 'SYSTEM_ADMIN', portfolio_title: 'Pentadbir Sistem' });
+          }
+          return parsed;
+        }
+      }
     } catch (e) { /* stor rosak -> seed semula */ }
     return demoSeed();
   }
@@ -285,14 +306,49 @@
     'treasurer@komib.local': { userId: 'demo-user-treasurer', memberId: 'm-alk4', name: 'Zalina' },
     'secretary@komib.local': { userId: 'demo-user-secretary', memberId: 'm-alk3', name: 'Saidatul Farah' },
     'chairman@komib.local':  { userId: 'demo-user-chairman',  memberId: 'm-alk1', name: 'Ir. Dr. Nizar' },
+    'sysadmin@komib.local':  { userId: 'demo-user-sysadmin',  memberId: null,     name: 'SysAdmin KOMIB' },
     'ahli@komib.local':      { userId: 'demo-user-ahli',      memberId: 'm-0001', name: 'Ahmad Faizal' }
   };
 
   function genMembershipNo() {
     return 'KMB-' + Date.now().toString(36).toUpperCase().slice(-6);
   }
+
+  /* Demo cermin polisi RLS: tetapan portal & katalog perkhidmatan — SYSTEM_ADMIN sahaja. */
+  function demoRequireSysAdmin() {
+    var session = demoGetSession();
+    var ok = session && demoDb.boardRoles.some(function (r) {
+      return r.user_id === session.user.id && r.board_role === 'SYSTEM_ADMIN';
+    });
+    if (!ok) throw new Error('RLS: hanya Pentadbir Sistem (SYSTEM_ADMIN) boleh mengubah tetapan portal & katalog perkhidmatan.');
+  }
   function safeFileName(name) {
     return safeText(name, 'resit').replace(/[^A-Za-z0-9._-]+/g, '-').slice(-80) || 'resit';
+  }
+
+  /* Placeholder SVG terbina-dalam (galeri tanpa fail) — selamat & tanpa rangkaian. */
+  function placeholderSvg(title, hex) {
+    var bg = /^#[0-9a-fA-F]{6}$/.test(hex || '') ? hex : '#130f36';
+    var t = safeText(title, 'KOMIB').replace(/[<>&"]/g, '').slice(0, 40);
+    var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="800" height="450">' +
+      '<rect width="100%" height="100%" fill="' + bg + '"/>' +
+      '<text x="50%" y="50%" fill="#ffffff" font-family="sans-serif" font-size="30" ' +
+      'text-anchor="middle" dominant-baseline="middle">' + t + '</text></svg>';
+    return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+  }
+
+  var MAX_PUBLIC_BYTES = 10 * 1024 * 1024; // 10 MB (bucket komib-public-assets)
+  var PUBLIC_MIMES = ['image/jpeg', 'image/png', 'image/webp', 'image/svg+xml', 'application/pdf'];
+
+  function validatePublicAssetFile(file) {
+    if (!file) return null; // fail pilihan (fallback placeholder SVG)
+    if (file.size > MAX_PUBLIC_BYTES) return 'Fail melebihi 10 MB — had bucket komib-public-assets.';
+    var type = (file.type || '').toLowerCase();
+    var name = safeText(file.name).toLowerCase();
+    var okType = PUBLIC_MIMES.indexOf(type) !== -1;
+    var okExt = /\.(jpe?g|png|webp|svg|pdf)$/.test(name);
+    if (!okType && !okExt) return 'Format mesti JPG / PNG / WEBP / SVG / PDF.';
+    return null;
   }
 
   /* ======================= 4. API bersepadu ============================== */
@@ -516,6 +572,135 @@
     return (data && data.data && data.data.publicUrl) || null;
   };
 
+  /* ---------- Kandungan & Tetapan (Pentadbir Sistem / 7-ALK) ---------- */
+
+  live.listServices = function () {
+    return clientRef.from('coop_services').select('*')
+      .order('sort_order', { ascending: true }).then(function (r) { if (r.error) throw r.error; return r.data || []; });
+  };
+
+  live.saveService = function (svc) {
+    return live.getTenant().then(function (tenant) {
+      if (!tenant) throw new Error('Tenant tidak dijumpai.');
+      var row = {
+        tenant_id: tenant.tenant_id,
+        title: safeText(svc.title).trim(),
+        description: safeText(svc.description).trim() || null,
+        icon: safeText(svc.icon, '✨').trim() || '✨',
+        sort_order: Math.max(0, Math.round(safeNum(svc.sort_order, 0))),
+        is_active: Boolean(svc.is_active)
+      };
+      if (!row.title) throw new Error('Tajuk perkhidmatan diperlukan.');
+      var q = svc.service_id
+        ? clientRef.from('coop_services').update(row).eq('service_id', svc.service_id)
+        : clientRef.from('coop_services').insert(row);
+      return q.then(function (r) { if (r.error) throw r.error; return true; });
+    });
+  };
+
+  live.deleteService = function (serviceId) {
+    return clientRef.from('coop_services').delete().eq('service_id', serviceId)
+      .then(function (r) { if (r.error) throw r.error; return true; });
+  };
+
+  live.updateTenantSettings = function (patch) {
+    return live.getTenant().then(function (tenant) {
+      if (!tenant) throw new Error('Tenant tidak dijumpai.');
+      var clean = {};
+      ['coop_name', 'tagline', 'skm_reg_no', 'primary_hex', 'accent_hex'].forEach(function (k) {
+        if (patch[k] !== undefined && patch[k] !== null) clean[k] = safeText(patch[k]).trim();
+      });
+      if (clean.primary_hex && !/^#[0-9a-fA-F]{6}$/.test(clean.primary_hex)) throw new Error('Warna utama mesti format #RRGGBB.');
+      if (clean.accent_hex && !/^#[0-9a-fA-F]{6}$/.test(clean.accent_hex)) throw new Error('Warna aksen mesti format #RRGGBB.');
+      return clientRef.from('coop_tenants').update(clean).eq('tenant_id', tenant.tenant_id)
+        .then(function (r) { if (r.error) throw r.error; return true; });
+    });
+  };
+
+  live.uploadPublicAsset = function (file, folder) {
+    var err = validatePublicAssetFile(file);
+    if (err) return Promise.reject(new Error(err));
+    return live.getTenant().then(function (tenant) {
+      if (!tenant) throw new Error('Tenant tidak dijumpai.');
+      var path = 'assets/' + tenant.tenant_id + '/' + safeText(folder, 'misc') + '/' + Date.now() + '-' + safeFileName(file.name);
+      return clientRef.storage.from('komib-public-assets').upload(path, file, {
+        contentType: file.type || 'application/octet-stream', cacheControl: '3600', upsert: false
+      }).then(function (r) { if (r.error) throw r.error; return path; });
+    });
+  };
+
+  live.createGalleryItem = function (item, file) {
+    return live.getTenant().then(function (tenant) {
+      if (!tenant) throw new Error('Tenant tidak dijumpai.');
+      var proceed = function (imageUrl) {
+        return clientRef.from('coop_gallery_items').insert({
+          tenant_id: tenant.tenant_id,
+          title: safeText(item.title).trim(),
+          category: safeText(item.category, 'EVENTS'),
+          image_url: imageUrl,
+          caption: safeText(item.caption).trim() || null,
+          event_date: item.event_date || null,
+          is_published: false // sentiasa mula sebagai draf — board terbitkan selepas semak
+        }).then(function (r) { if (r.error) throw r.error; return true; });
+      };
+      if (file) {
+        return live.uploadPublicAsset(file, 'gallery').then(function (path) {
+          return proceed(live.getPublicAssetUrl(path));
+        });
+      }
+      return proceed(placeholderSvg(item.title, tenant.primary_hex));
+    });
+  };
+
+  live.updateGalleryItem = function (galleryId, patch) {
+    var clean = {};
+    ['title', 'category', 'caption', 'event_date'].forEach(function (k) {
+      if (patch[k] !== undefined) clean[k] = safeText(patch[k]).trim() || null;
+    });
+    if (patch.is_published !== undefined) clean.is_published = Boolean(patch.is_published);
+    return clientRef.from('coop_gallery_items').update(clean).eq('gallery_id', galleryId)
+      .then(function (r) { if (r.error) throw r.error; return true; });
+  };
+
+  live.deleteGalleryItem = function (galleryId) {
+    return clientRef.from('coop_gallery_items').delete().eq('gallery_id', galleryId)
+      .then(function (r) { if (r.error) throw r.error; return true; });
+  };
+
+  live.createAgmReport = function (rep, file) {
+    return live.getTenant().then(function (tenant) {
+      if (!tenant) throw new Error('Tenant tidak dijumpai.');
+      var proceed = function (storagePath) {
+        return clientRef.from('coop_agm_reports').insert({
+          tenant_id: tenant.tenant_id,
+          session_year: Math.round(safeNum(rep.session_year, new Date().getFullYear())),
+          title: safeText(rep.title).trim(),
+          summary: safeText(rep.summary).trim() || null,
+          file_storage_path: storagePath,
+          approval_status: 'DRAFT'
+        }).then(function (r) { if (r.error) throw r.error; return true; });
+      };
+      if (file) {
+        return live.uploadPublicAsset(file, 'agm').then(proceed);
+      }
+      return proceed(null);
+    });
+  };
+
+  live.updateAgmMeta = function (reportId, patch) {
+    var clean = {};
+    if (patch.session_year !== undefined) clean.session_year = Math.round(safeNum(patch.session_year, new Date().getFullYear()));
+    if (patch.title !== undefined) clean.title = safeText(patch.title).trim();
+    if (patch.summary !== undefined) clean.summary = safeText(patch.summary).trim() || null;
+    return clientRef.from('coop_agm_reports').update(clean).eq('report_id', reportId)
+      .then(function (r) { if (r.error) throw r.error; return true; });
+  };
+
+  live.deleteAgmReport = function (reportId) {
+    return clientRef.from('coop_agm_reports').delete().eq('report_id', reportId)
+      .then(function (r) { if (r.error) throw r.error; return true; });
+  };
+
   live.onChange = function (cb) {
     clientRef.auth.onAuthStateChange(function () { cb(null); });
   };
@@ -692,6 +877,138 @@
 
   demo.getPublicAssetUrl = function () { return null; };
 
+  /* ---------- Kandungan & Tetapan (demo — cermin polisi RLS) ---------- */
+
+  demo.listServices = function () {
+    return Promise.resolve(demoDb.services.slice()
+      .sort(function (a, b) { return a.sort_order - b.sort_order; }));
+  };
+
+  demo.saveService = function (svc) {
+    try { demoRequireSysAdmin(); } catch (e) { return Promise.reject(e); }
+    return new Promise(function (resolve, reject) {
+      setTimeout(function () {
+        if (!safeText(svc.title).trim()) return reject(new Error('Tajuk perkhidmatan diperlukan.'));
+        if (svc.service_id) {
+          var found = demoDb.services.filter(function (s) { return s.service_id === svc.service_id; })[0];
+          if (!found) return reject(new Error('Perkhidmatan tidak dijumpai.'));
+          found.title = safeText(svc.title).trim();
+          found.description = safeText(svc.description).trim() || null;
+          found.icon = safeText(svc.icon, '✨').trim() || '✨';
+          found.sort_order = Math.max(0, Math.round(safeNum(svc.sort_order, 0)));
+          found.is_active = Boolean(svc.is_active);
+        } else {
+          demoDb.services.push({
+            service_id: 's-' + Date.now().toString(36), tenant_id: demoDb.tenant.tenant_id,
+            title: safeText(svc.title).trim(), description: safeText(svc.description).trim() || null,
+            icon: safeText(svc.icon, '✨').trim() || '✨',
+            sort_order: Math.max(0, Math.round(safeNum(svc.sort_order, 0))),
+            is_active: Boolean(svc.is_active)
+          });
+        }
+        demoSave();
+        resolve(true);
+      }, 150);
+    });
+  };
+
+  demo.deleteService = function (serviceId) {
+    try { demoRequireSysAdmin(); } catch (e) { return Promise.reject(e); }
+    demoDb.services = demoDb.services.filter(function (s) { return s.service_id !== serviceId; });
+    demoSave();
+    return Promise.resolve(true);
+  };
+
+  demo.updateTenantSettings = function (patch) {
+    try { demoRequireSysAdmin(); } catch (e) { return Promise.reject(e); }
+    return new Promise(function (resolve, reject) {
+      setTimeout(function () {
+        var HEX = /^#[0-9a-fA-F]{6}$/;
+        if (patch.primary_hex && !HEX.test(patch.primary_hex)) return reject(new Error('Warna utama mesti format #RRGGBB.'));
+        if (patch.accent_hex && !HEX.test(patch.accent_hex)) return reject(new Error('Warna aksen mesti format #RRGGBB.'));
+        ['coop_name', 'tagline', 'skm_reg_no', 'primary_hex', 'accent_hex'].forEach(function (k) {
+          if (patch[k] !== undefined && patch[k] !== null) demoDb.tenant[k] = safeText(patch[k]).trim();
+        });
+        demoSave();
+        resolve(demoDb.tenant);
+      }, 150);
+    });
+  };
+
+  demo.uploadPublicAsset = function (file, folder) {
+    return new Promise(function (resolve, reject) {
+      setTimeout(function () {
+        var err = validatePublicAssetFile(file);
+        if (err) return reject(new Error(err));
+        var path = 'assets/' + demoDb.tenant.tenant_id + '/' + safeText(folder, 'misc') + '/' +
+          Date.now() + '-' + safeFileName(file ? file.name : 'fail');
+        demoDb.publicFiles[path] = { name: file ? file.name : '', size: file ? file.size : 0, type: file ? file.type : '' };
+        demoSave();
+        resolve(path);
+      }, 250);
+    });
+  };
+
+  demo.createGalleryItem = function (item, file) {
+    return demo.uploadPublicAsset(file, 'gallery').catch(function () { return null; }).then(function () {
+      demoDb.gallery.unshift({
+        gallery_id: 'g-' + Date.now().toString(36), tenant_id: demoDb.tenant.tenant_id,
+        title: safeText(item.title).trim(), category: safeText(item.category, 'EVENTS'),
+        image_url: placeholderSvg(item.title, demoDb.tenant.accent_hex),
+        caption: safeText(item.caption).trim() || null,
+        event_date: item.event_date || null, is_published: false
+      });
+      demoSave();
+      return true;
+    });
+  };
+
+  demo.updateGalleryItem = function (galleryId, patch) {
+    var g = demoDb.gallery.filter(function (x) { return x.gallery_id === galleryId; })[0];
+    if (!g) return Promise.reject(new Error('Item galeri tidak dijumpai.'));
+    ['title', 'category', 'caption', 'event_date'].forEach(function (k) {
+      if (patch[k] !== undefined) g[k] = safeText(patch[k]).trim() || null;
+    });
+    if (patch.is_published !== undefined) g.is_published = Boolean(patch.is_published);
+    demoSave();
+    return Promise.resolve(true);
+  };
+
+  demo.deleteGalleryItem = function (galleryId) {
+    demoDb.gallery = demoDb.gallery.filter(function (x) { return x.gallery_id !== galleryId; });
+    demoSave();
+    return Promise.resolve(true);
+  };
+
+  demo.createAgmReport = function (rep, file) {
+    return demo.uploadPublicAsset(file, 'agm').catch(function () { return null; }).then(function (path) {
+      demoDb.agm.unshift({
+        report_id: 'a-' + Date.now().toString(36), tenant_id: demoDb.tenant.tenant_id,
+        session_year: Math.round(safeNum(rep.session_year, new Date().getFullYear())),
+        title: safeText(rep.title).trim(), summary: safeText(rep.summary).trim() || null,
+        file_storage_path: path, approval_status: 'DRAFT', published_at: null
+      });
+      demoSave();
+      return true;
+    });
+  };
+
+  demo.updateAgmMeta = function (reportId, patch) {
+    var a = demoDb.agm.filter(function (x) { return x.report_id === reportId; })[0];
+    if (!a) return Promise.reject(new Error('Laporan AGM tidak dijumpai.'));
+    if (patch.session_year !== undefined) a.session_year = Math.round(safeNum(patch.session_year, a.session_year));
+    if (patch.title !== undefined) a.title = safeText(patch.title).trim();
+    if (patch.summary !== undefined) a.summary = safeText(patch.summary).trim() || null;
+    demoSave();
+    return Promise.resolve(true);
+  };
+
+  demo.deleteAgmReport = function (reportId) {
+    demoDb.agm = demoDb.agm.filter(function (x) { return x.report_id !== reportId; });
+    demoSave();
+    return Promise.resolve(true);
+  };
+
   demo.onChange = function (cb) { demoListeners.push(cb); };
 
   /* ---------- CSV (eksport lejar — Bendahari) ---------- */
@@ -784,9 +1101,21 @@
         setInquiryStatus: impl.setInquiryStatus,
         getPublicAssetUrl: impl.getPublicAssetUrl,
         onChange: impl.onChange,
+        listServices: impl.listServices,
+        saveService: impl.saveService,
+        deleteService: impl.deleteService,
+        updateTenantSettings: impl.updateTenantSettings,
+        uploadPublicAsset: impl.uploadPublicAsset,
+        createGalleryItem: impl.createGalleryItem,
+        updateGalleryItem: impl.updateGalleryItem,
+        deleteGalleryItem: impl.deleteGalleryItem,
+        createAgmReport: impl.createAgmReport,
+        updateAgmMeta: impl.updateAgmMeta,
+        deleteAgmReport: impl.deleteAgmReport,
         buildLedgerCsv: buildLedgerCsv,
         downloadCsv: downloadCsv,
-        validateReceiptFile: validateReceiptFile
+        validateReceiptFile: validateReceiptFile,
+        validatePublicAssetFile: validatePublicAssetFile
       };
       console.info('[KOMIB] Mod sambungan: ' + KOMIB.mode.toUpperCase());
       return true;
