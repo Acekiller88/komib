@@ -186,7 +186,7 @@
     return {
       tenant: {
         tenant_id: T, tenant_code: 'KOMIB', coop_name: 'Koperasi MIMOS Berhad',
-        skm_reg_no: 'SKM-XXXX-XX', primary_hex: '#130f36', accent_hex: '#6d28d9',
+        skm_reg_no: 'SKM-XXXX-XX', primary_hex: '#13165C', accent_hex: '#00A389',
         tagline: 'Koperasi untuk warga MIMOS — Saham, Yuran & Tadbir Urus 7-ALK.', is_active: true
       },
       members: [
@@ -272,6 +272,12 @@
         if (parsed && parsed.tenant) {
           // Naik taraf stor lama (sebelum v1.1): tambah medan baharu.
           if (!Array.isArray(parsed.services)) parsed.services = demoSeed().services;
+          if (parsed.tenant.primary_hex === '#13165C' && parsed.tenant.accent_hex === '#00A389') {
+            // sudah palet baharu
+          } else if (parsed.tenant.primary_hex === '#130f36') {
+            parsed.tenant.primary_hex = '#13165C';
+            parsed.tenant.accent_hex = '#00A389';
+          }
           if (!parsed.publicFiles) parsed.publicFiles = {};
           if (!parsed.boardRoles.some(function (r) { return r.board_role === 'SYSTEM_ADMIN'; })) {
             parsed.boardRoles.push({ user_id: 'demo-user-sysadmin', tenant_id: parsed.tenant.tenant_id,
@@ -328,7 +334,7 @@
 
   /* Placeholder SVG terbina-dalam (galeri tanpa fail) — selamat & tanpa rangkaian. */
   function placeholderSvg(title, hex) {
-    var bg = /^#[0-9a-fA-F]{6}$/.test(hex || '') ? hex : '#130f36';
+    var bg = /^#[0-9a-fA-F]{6}$/.test(hex || '') ? hex : '#13165C';
     var t = safeText(title, 'KOMIB').replace(/[<>&"]/g, '').slice(0, 40);
     var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="800" height="450">' +
       '<rect width="100%" height="100%" fill="' + bg + '"/>' +

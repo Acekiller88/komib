@@ -11,17 +11,17 @@
   var HEX_RE = /^#[0-9a-fA-F]{6}$/;
 
   var THEMES = {
-    indigo:  { label: 'Indigo (KOMIB)', primary: '#130f36', accent: '#6d28d9' },
-    emerald: { label: 'Emerald',        primary: '#052e16', accent: '#059669' },
-    royal:   { label: 'Royal Blue',     primary: '#0b2447', accent: '#2563eb' }
+    indigo:  { label: 'KOMIB Korporat', primary: '#13165C', accent: '#00A389' },
+    emerald: { label: 'Emerald',        primary: '#06342B', accent: '#059669' },
+    royal:   { label: 'Royal Blue',     primary: '#0B2447', accent: '#2563EB' }
   };
 
   function applyVars(primary, accent) {
     var rs = document.documentElement.style;
     if (HEX_RE.test(primary)) rs.setProperty('--brand-primary', primary);
     if (HEX_RE.test(accent)) rs.setProperty('--brand-accent', accent);
-    rs.setProperty('--brand-primary-soft', 'rgba(19,15,54,0.06)');
-    rs.setProperty('--grad-brand', 'linear-gradient(135deg, ' + primary + ' 0%, ' + accent + ' 100%)');
+    rs.setProperty('--brand-primary-soft', 'rgba(19,22,92,0.06)');
+    rs.setProperty('--grad-brand', 'linear-gradient(135deg, ' + primary + ' 0%, ' + accent + ' 150%)');
   }
 
   function markActive(name) {

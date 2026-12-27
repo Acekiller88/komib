@@ -16,8 +16,8 @@ CREATE TABLE IF NOT EXISTS coop_tenants (
   tenant_code TEXT UNIQUE NOT NULL,            -- e.g. 'KOMIB'
   coop_name   TEXT NOT NULL,
   skm_reg_no  TEXT,                            -- [Belum Disahkan] placeholder only
-  primary_hex TEXT NOT NULL DEFAULT '#130f36',
-  accent_hex  TEXT NOT NULL DEFAULT '#6d28d9',
+  primary_hex TEXT NOT NULL DEFAULT '#13165C',
+  accent_hex  TEXT NOT NULL DEFAULT '#00A389',
   tagline     TEXT,
   is_active   BOOLEAN NOT NULL DEFAULT TRUE,
   created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),

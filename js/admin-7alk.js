@@ -16,6 +16,8 @@
 
   var caches = { members: [], ledger: [], agm: [], gallery: [], inquiries: [], roles: [], services: [] };
   var current = null; // guard.state semasa render terakhir
+  var charts = { status: null, types: null };
+  var CHART_COLORS = { navy: '#13165C', teal: '#00A389', amber: '#D97706', red: '#DC2626', line: '#E2E8F0' };
 
   function $(sel) { return document.querySelector(sel); }
 
@@ -86,7 +88,73 @@
       document.querySelectorAll('#view-admin .tab-panel').forEach(function (p) {
         p.hidden = p.id !== 'tab-' + name;
       });
+      // Carta Chart.js perlu resize selepas bekas dipaparkan semula.
+      if (name === 'ringkasan' && window.Chart) {
+        Object.keys(charts).forEach(function (k) { if (charts[k]) charts[k].resize(); });
+      }
     });
+  }
+
+  /* ------------------ Carta kewangan (Chart.js, palet korporat) ---------- */
+
+  function renderCharts() {
+    if (!window.Chart) return;
+    var NAVY = CHART_COLORS.navy, TEAL = CHART_COLORS.teal, AMBER = CHART_COLORS.amber, RED = CHART_COLORS.red;
+
+    var counts = { PENDING_TREASURER: 0, VERIFIED: 0, REJECTED: 0 };
+    caches.ledger.forEach(function (l) {
+      if (counts[l.verification_status] !== undefined) counts[l.verification_status] += 1;
+    });
+    var c1 = $('#chart-status');
+    if (c1) {
+      if (charts.status) charts.status.destroy();
+      charts.status = new window.Chart(c1, {
+        type: 'doughnut',
+        data: {
+          labels: [ui.statusMeta('PENDING_TREASURER').label, ui.statusMeta('VERIFIED').label, ui.statusMeta('REJECTED').label],
+          datasets: [{
+            data: [counts.PENDING_TREASURER, counts.VERIFIED, counts.REJECTED],
+            backgroundColor: [AMBER, TEAL, RED],
+            borderColor: '#FFFFFF', borderWidth: 2
+          }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false, cutout: '62%',
+          plugins: { legend: { position: 'bottom', labels: { color: '#0F172A', font: { family: 'Inter', size: 11 } } } }
+        }
+      });
+    }
+
+    var types = ['ENTRANCE_FEE', 'SHARE_CAPITAL', 'SUBSCRIPTION_FEE', 'DIVIDEND_PAYOUT'];
+    var sums = types.map(function (t) {
+      return caches.ledger.filter(function (l) { return l.entry_type === t && l.verification_status !== 'REJECTED'; })
+        .reduce(function (acc, l) { return acc + ui.safeNum(l.amount_myr); }, 0);
+    });
+    var c2 = $('#chart-types');
+    if (c2) {
+      if (charts.types) charts.types.destroy();
+      charts.types = new window.Chart(c2, {
+        type: 'bar',
+        data: {
+          labels: types.map(function (t) { return ui.ENTRY_LABELS[t] || t; }),
+          datasets: [{
+            label: 'Jumlah (RM)',
+            data: sums,
+            backgroundColor: [NAVY, TEAL, NAVY, TEAL],
+            borderRadius: 6, maxBarThickness: 46
+          }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { grid: { display: false }, ticks: { color: '#0F172A', font: { family: 'Inter', size: 11 } } },
+            y: { beginAtZero: true, grid: { color: CHART_COLORS.line }, ticks: { color: '#5B6474', font: { family: 'JetBrains Mono', size: 10 },
+              callback: function (v) { return 'RM' + Number(v).toLocaleString('ms-MY'); } } }
+          }
+        }
+      });
+    }
   }
 
   /* ----------------------------- Ringkasan ------------------------------- */
@@ -789,6 +857,7 @@
     renderInquiries();
     renderSettingsAdmin();
     renderServicesAdmin();
+    renderCharts();
     bindGalleryOnce();
     bindAgmFormOnce();
     bindSettingsOnce();

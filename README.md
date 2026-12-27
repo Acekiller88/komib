@@ -52,17 +52,22 @@ komib-portal/
 
 ---
 
-## 🎨 Identiti Visual Terkunci
+## 🎨 Identiti Visual Terkunci (Korporat — berasaskan Logo Rasmi 2026)
 
 | Token | Nilai |
 |---|---|
-| `--brand-primary` | `#130f36` (Indigo KOMIB) |
-| `--brand-accent` | `#6d28d9` (Violet) |
+| `--brand-primary` | `#13165C` (Deep Royal Navy — header, sidebar aktif, tajuk, butang primer) |
+| `--brand-accent` | `#00A389` (Teal — badges, highlight, ikon interaktif, hover, aksen) |
+| `--brand-tint` | `#E6F6F3` (Soft Teal Surface — kad sorotan, alert info, baris jadual terpilih) |
+| Neutral | `#F8FAFC` (latar halaman) · `#FFFFFF` (kad/modal) · border `#E2E8F0` |
+| Status | Lulus `#00A389` · Menunggu `#D97706` · Ditolak `#DC2626` (badge guna shade gelap untuk kontras AA) |
 | Tipografi | Plus Jakarta Sans (tajuk) · Inter (badan) · JetBrains Mono (kod/angka) |
+| Logo | `icons/Logo_Rasmi_KOMIB_2026.png` (navbar, login/daftar, sidebar admin, footer — permukaan cerah, aspect-ratio terkunci) · `icons/emblem-komib.png` (favicon + header mobile) |
 | Micro-interactions | `.btn-tactile` · `.card-elevate` |
-| Tema white-label | Indigo · Emerald · Royal Blue (penukar dalam header) |
+| Carta kewangan | Chart.js 4.6.4 (pin) — palet Navy/Teal/Amber/Merah dalam tab Ringkasan |
+| Tema white-label | KOMIB Korporat · Emerald · Royal Blue (penukar dalam header) |
 
-Mod LIVE mengambil warna tenant dari `coop_tenants.primary_hex / accent_hex` — koperasi lain boleh meniru portal ini tanpa menyentuh kod.
+Mod LIVE mengambil warna tenant dari `coop_tenants.primary_hex / accent_hex` (default seed = palet korporat) — koperasi lain boleh meniru portal ini tanpa menyentuh kod.
 
 ## 📱 PWA — Mesra Semua Device
 

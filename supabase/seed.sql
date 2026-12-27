@@ -24,7 +24,7 @@ DECLARE
 BEGIN
   -- 1) Tenant (idempotent)
   INSERT INTO coop_tenants (tenant_code, coop_name, skm_reg_no, primary_hex, accent_hex, tagline, is_active)
-  VALUES ('KOMIB', 'Koperasi MIMOS Berhad', 'SKM-XXXX-XX', '#130f36', '#6d28d9',
+  VALUES ('KOMIB', 'Koperasi MIMOS Berhad', 'SKM-XXXX-XX', '#13165C', '#00A389',
           'Koperasi untuk warga MIMOS — Saham, Yuran & Tadbir Urus 7-ALK.', TRUE)
   ON CONFLICT (tenant_code) DO NOTHING;
 

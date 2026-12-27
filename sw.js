@@ -8,7 +8,7 @@
      RLS + sesi dikendalikan supabase-js) — dibiarkan melalui rangkaian.
    Versi cache dinaikkan (komib-shell-v2) apabila shell berubah.
    ========================================================================== */
-var CACHE = 'komib-shell-v2';
+var CACHE = 'komib-shell-v3';
 
 var SHELL = [
   './',
@@ -20,9 +20,12 @@ var SHELL = [
   './js/auth-guard.js',
   './js/admin-7alk.js',
   './js/app-pwa.js',
+  './icons/Logo_Rasmi_KOMIB_2026.png',
+  './icons/emblem-komib.png',
   './icons/icon-192.png',
   './icons/icon-512.png',
-  'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0'
+  'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0',
+  'https://cdn.jsdelivr.net/npm/chart.js@4.6.4/dist/chart.umd.min.js'
 ];
 
 self.addEventListener('install', function (event) {
