@@ -8,7 +8,7 @@ KOMIB (Koperasi MIMOS Berhad) portal — a multi-tenant "white-label cooperative
 
 ## Commands
 
-- Run the app: open `index.html` directly in a browser. Without `js/runtime-env.js` it runs in **Demo mode** (in-browser data; demo accounts `treasurer@`, `secretary@`, `chairman@`, `sysadmin@`, `ahli@komib.local`, password `demo1234`).
+- Run the app: open `index.html` directly in a browser. Without `js/runtime-env.js` it runs in **Demo mode** (in-browser test data only; demo accounts are for local UAT and must never be presented as production logins).
 - Live mode: copy `.env.example` to `.env.local`, fill `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY`, then `node scripts/build-config.mjs` (generates the gitignored `js/runtime-env.js`; this is also the Vercel build command).
 - Tests: `npm install` (jsdom, dev-only) then `npm test` (= `node tests/smoke-demo.mjs`). It is a single jsdom smoke script (Demo mode, RBAC flows incl. wrong-role rejection, CSV, security checks) — there is no per-test runner; edit or comment out sections to isolate.
 - CI (`.github/workflows/security-check.yml`) runs a secret scan, forbids tracked `.env*` / `js/runtime-env.js`, and runs `node --check` on every JS file. Locally: `node --check js/<file>.js`.
@@ -19,7 +19,7 @@ KOMIB (Koperasi MIMOS Berhad) portal — a multi-tenant "white-label cooperative
 - `js/supabase-client.js` is the core: one unified API that has a **Live** implementation (supabase-js v2 via CDN, anon key only) and a **Demo** implementation (in-browser store) behind the same interface. UI code should call this API, never Supabase directly, so both modes keep working. It also holds the safe helpers (`safeText`, `safeNum`, `fmtMYR`, `fmtDate`, `el()` DOM builder).
 - `auth-guard.js`: 3-tier routing (public / member / 7-ALK admin console), registration, login, receipt upload. `admin-7alk.js`: board console, RBAC actions, CSV export. `white-label.js`: theme switcher (tenant colours in Live mode come from `coop_tenants.primary_hex/accent_hex`).
 - **RLS is the real authorization layer.** Roles (TREASURER, SECRETARY, CHAIRMAN, SYSTEM_ADMIN, …) are enforced in Postgres policies; the UI only hides controls. Any new privileged action needs a matching RLS policy in a new migration and a Demo-mode equivalent.
-- `supabase/migrations/NNN_*.sql` are applied in order via the SQL Editor and must be **idempotent**; add new ones with the next number (001–008 exist; 004–008 are hardening/grants/RLS perf/RBAC fixes). `supabase/seed.sql` is Zero-PII and is re-run after creating Auth users to link `user_id`/`auth_user_id`.
+- `supabase/migrations/NNN_*.sql` are applied in order via the SQL Editor and must be **idempotent**; add new ones with the next number (001–009 exist; 004–009 are hardening/grants/RLS performance/RBAC/audit fixes). `supabase/seed.sql` is a non-destructive production tenant bootstrap and intentionally creates no demo Auth users, roles, members, ledger, AGM, gallery, or inquiries. Reconcile verified Auth IDs through an audited migration, never email alone.
 - Receipts live in private bucket `komib-receipts` at `receipts/{tenant_id}/{member_id}/{file}`; public assets in `komib-public-assets`.
 - PWA: `sw.js` is network-first for navigation, stale-while-revalidate for static/CDN assets, never caches Supabase API calls. **Bump `CACHE` (`komib-shell-vN`) whenever the shell files change.** CDN deps are version-pinned (supabase-js 2.121.0, Chart.js 4.6.4) in both `index.html` and `sw.js`.
 

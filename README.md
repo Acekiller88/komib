@@ -8,14 +8,7 @@ Portal rasmi **Koperasi MIMOS Berhad (KOMIB)** — penanda aras produk **White-L
 
 ## 🚀 Mula Pantas (3 minit)
 
-1. **Buka `index.html`** terus dalam pelayar — aplikasi berjalan dalam **Mod Demo** (data contoh dalam pelayar, tiada pelayan diperlukan). Akaun ujian demo (kata laluan `demo1234`):
-   | Emel | Peranan |
-   |---|---|
-   | `treasurer@komib.local` | Bendahari — lulus/tolak resit, eksport CSV |
-   | `secretary@komib.local` | Setiausaha — sahkan ahli, terbitkan AGM |
-   | `chairman@komib.local` | Pengerusi — paparan board |
-   | `sysadmin@komib.local` | Pentadbir Sistem — tetapan portal, katalog perkhidmatan |
-   | `ahli@komib.local` | Ahli — portal & lejar peribadi |
+1. **Buka `index.html`** terus dalam pelayar untuk **Mod Demo tempatan sahaja** — data contoh disimpan dalam pelayar dan tidak mewakili rekod organisasi. Akaun ujian dan kata laluan demo hanya dipaparkan dalam hint UAT; **jangan gunakan akaun demo sebagai log masuk produksi**.
 
 2. Untuk **mod Live**: `cp .env.example .env.local`, isikan kunci, kemudian jalankan:
    ```bash
@@ -42,8 +35,10 @@ komib-portal/
 │   ├── migrations/001_komib_core_schema.sql     # 7 jadual multi-tenant + indeks + trigger
 │   ├── migrations/002_rls_and_storage_policies.sql  # RLS + RBAC + 2 bucket storage
 │   ├── migrations/003_content_and_system_admin.sql  # Peranan SYSTEM_ADMIN + katalog coop_services
-│   └── seed.sql                      # Data benih Zero-PII (tenant KOMIB + 8 ALK + katalog + UAT)
+│   ├── migrations/004…009*.sql               # RBAC, audit trail, archive & guard ahli aktif
+│   └── seed.sql                      # Bootstrap produksi non-destructive (tiada data demo)
 ├── docs/PHASE_C_IMPORT_AND_UAT.md    # Panduan langkah-demi-langkah import & smoke test
+├── docs/PRODUCTION_RECONCILIATION.md # Rekod rekonsiliasi, audit/archive & UAT produksi
 ├── .github/workflows/security-check.yml  # Imbasan rahsia + sintaks sebelum merge
 ├── vercel.json                       # Build command + header keselamatan
 ├── .env.example                      # Placeholder SAHAJA (zero secrets)
@@ -82,9 +77,10 @@ Jalankan dalam **SQL Editor** mengikut turutan (setiap satu idempotent):
 1. `supabase/migrations/001_komib_core_schema.sql` — 7 jadual: `coop_tenants`, `coop_board_roles`, `coop_members`, `coop_financial_ledger`, `coop_gallery_items`, `coop_agm_reports`, `coop_service_inquiries`.
 2. `supabase/migrations/002_rls_and_storage_policies.sql` — RLS + polisi RBAC + bucket `komib-receipts` (peribadi, 5 MB, PDF/JPG/PNG) & `komib-public-assets` (awam, 10 MB).
 3. `supabase/migrations/003_content_and_system_admin.sql` — peranan `SYSTEM_ADMIN` (Pentadbir Sistem) + jadual katalog `coop_services` + tetapan portal dikawal Pentadbir Sistem.
-4. `supabase/seed.sql` — tenant KOMIB, roster 7-ALK + Pentadbir Sistem, katalog perkhidmatan, contoh ahli/lejar/AGM/pertanyaan (**Zero-PII**).
+4. Migrasi `004`–`009` — sekatan INSERT, keselamatan helper, RBAC hardening, audit/archive, dan syarat ahli `ACTIVE` untuk resit.
+5. `supabase/seed.sql` — **bootstrap produksi non-destructive** sahaja: tenant shell, tanpa akaun demo, peranan placeholder, lejar, AGM, galeri, atau pertanyaan.
 
-**Pemetaan akaun Auth:** cipta pengguna Auth (cth. `treasurer@komib.local`, `secretary@komib.local`, `sysadmin@komib.local`), kemudian **jalankan semula `seed.sql`** — `user_id`/`auth_user_id` akan dihubungkan automatik. Langkah penuh di [docs/PHASE_C_IMPORT_AND_UAT.md](docs/PHASE_C_IMPORT_AND_UAT.md).
+**Pemetaan akaun Auth:** padankan ID Auth yang telah disahkan dengan rekod organisasi melalui migrasi/audit yang terkawal. Jangan gunakan emel sahaja sebagai bukti jawatan atau keahlian. Proses, archive, dan UAT produksi dijelaskan dalam [docs/PRODUCTION_RECONCILIATION.md](docs/PRODUCTION_RECONCILIATION.md).
 
 ### Matriks RBAC (RLS ialah penguatkuasa sebenar)
 
@@ -94,7 +90,8 @@ Jalankan dalam **SQL Editor** mengikut turutan (setiap satu idempotent):
 | **SECRETARY** (Setiausaha) | `PENDING_REVIEW → ACTIVE` (sahkan ahli) · `AGM_ADOPTED` (terbitkan AGM) |
 | **SYSTEM_ADMIN** (Pentadbir Sistem) | Tetapan portal: nama, tagline, no. SKM, warna white-label · Katalog Perkhidmatan (tambah/edit/aktif/padam) |
 | Semua 7-ALK | Baca/urus kandungan tenant: galeri & laporan AGM (belum AGM_ADOPTED); AGM `DRAFT → BOARD_APPROVED` |
-| Ahli (auth) | Profil & lejar sendiri; muat naik resit sendiri; tarik balik resit menunggu |
+| Ahli `ACTIVE` (auth) | Profil & lejar sendiri; muat naik resit sendiri; tarik balik resit menunggu |
+| Ahli bukan `ACTIVE` | Lihat status permohonan sahaja; resit/lejar kewangan ditolak oleh UI + RLS |
 | Awam (anon) | Info tenant aktif, galeri diterbitkan, AGM diluluskan/diterima pakai, hantar pertanyaan |
 
 ---
@@ -126,11 +123,11 @@ Jalankan dalam **SQL Editor** mengikut turutan (setiap satu idempotent):
 
 ## 🧪 UAT
 
-Panduan penuh langkah-demi-langkah (SQL → akaun Auth → GitHub → Vercel → smoke test **Pendaftaran Ahli → Muat Naik Resit → Kelulusan Bendahari → Eksport CSV**): **[docs/PHASE_C_IMPORT_AND_UAT.md](docs/PHASE_C_IMPORT_AND_UAT.md)**
+Panduan rekonsiliasi produksi dan UAT (ID Auth disahkan → audit/archive → GitHub → Vercel → smoke test): **[docs/PRODUCTION_RECONCILIATION.md](docs/PRODUCTION_RECONCILIATION.md)**. Panduan aliran UAT asal juga tersedia di [docs/PHASE_C_IMPORT_AND_UAT.md](docs/PHASE_C_IMPORT_AND_UAT.md).
 
 ### QA Automatik (pilihan, dev-only)
 
 ```bash
-npm install jsdom           # dependency ujian sahaja — tiada build untuk aplikasi
-node tests/smoke-demo.mjs   # 72 ujian: RBAC 7-ALK + Pentadbir Sistem, kelulusan resit, CSV, AGM, katalog, galeri, tetapan portal, tema, keselamatan
+npm install                 # dependency ujian sahaja — tiada build untuk aplikasi
+node tests/smoke-demo.mjs   # 75 ujian: RBAC 7-ALK + Pentadbir Sistem, kelulusan resit, CSV, AGM, katalog, galeri, tetapan portal, tema, keselamatan
 ```

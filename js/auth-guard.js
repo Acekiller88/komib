@@ -51,7 +51,9 @@
     if (state.session) {
       var roleLabel = state.boardRole
         ? (ui.ROLE_LABELS[state.boardRole.board_role] || state.boardRole.board_role)
-        : 'Ahli Koperasi';
+        : state.profile && state.profile.member_status !== 'ACTIVE'
+          ? 'Menunggu Semakan'
+          : 'Ahli Koperasi';
       host.append(
         el('span', { class: 'nav-user' }, [
           el('span', { class: 'name', text: displayName() }),
@@ -81,8 +83,29 @@
 
   function renderMemberView() {
     var p = state.profile;
-    var pending = $('#member-pending-banner');
-    if (pending) pending.hidden = !(p && p.member_status === 'PENDING_REVIEW');
+    var isActive = Boolean(p && p.member_status === 'ACTIVE');
+    var accessBanner = $('#member-pending-banner');
+    if (accessBanner) {
+      accessBanner.hidden = isActive || !p;
+      if (p && !isActive) {
+        var accessMessage = p.member_status === 'PENDING_REVIEW'
+          ? 'Permohonan keahlian anda sedang Menunggu Semakan oleh Setiausaha 7-ALK. Anda belum boleh memuat naik resit sehingga keahlian disahkan.'
+          : p.member_status === 'SUSPENDED'
+            ? 'Keahlian anda sedang digantung. Hubungi Setiausaha 7-ALK untuk semakan.'
+            : p.member_status === 'REJECTED'
+              ? 'Permohonan keahlian anda ditolak. Hubungi Setiausaha 7-ALK untuk semakan.'
+              : 'Portal ahli tersedia selepas keahlian disahkan.';
+        accessBanner.textContent = accessMessage;
+      }
+    }
+
+    var receiptForm = $('#receipt-form');
+    if (receiptForm) {
+      receiptForm.hidden = !isActive;
+      Array.prototype.forEach.call(receiptForm.querySelectorAll('input, select, button'), function (field) {
+        field.disabled = !isActive;
+      });
+    }
 
     var host = $('#member-profile');
     if (host && p) {
@@ -117,7 +140,12 @@
       toast('Gagal memuatkan lejar: ' + ui.errText(err), 'err');
     }
     if (!rows.length) {
-      tbody.append(el('tr', {}, [el('td', { colspan: '6', class: 'empty-cell' }, [ui.emptyState('Tiada rekod lejar', 'Muat naik resit pertama anda untuk bermula.', { label: 'Pergi ke borang resit', onclick: function () { var f = $('#receipt-ref'); if (f) { f.scrollIntoView({ behavior: 'smooth', block: 'center' }); f.focus(); } } })])]));
+      var canUpload = Boolean(state.profile && state.profile.member_status === 'ACTIVE');
+      tbody.append(el('tr', {}, [el('td', { colspan: '6', class: 'empty-cell' }, [ui.emptyState(
+        canUpload ? 'Tiada rekod lejar' : 'Lejar belum tersedia',
+        canUpload ? 'Muat naik resit pertama anda untuk bermula.' : 'Lejar akan tersedia selepas keahlian disahkan.',
+        canUpload ? { label: 'Pergi ke borang resit', onclick: function () { var f = $('#receipt-ref'); if (f) { f.scrollIntoView({ behavior: 'smooth', block: 'center' }); f.focus(); } } } : null
+      )])]));
       return;
     }
     rows.forEach(function (r) {
@@ -245,7 +273,9 @@
     var nameEl = $('#brand-name');
     var taglineEl = $('#brand-tagline');
     var heroTag = $('#hero-tagline');
-    var skm = 'Reg. SKM: ' + (t.skm_reg_no || '[Belum Disahkan]');
+    var skmValue = ui.safeText(t.skm_reg_no).trim();
+    var skmVerified = skmValue && !/(XXXX|PLACEHOLDER|CHANGE_ME|CONTOH|EXAMPLE)/i.test(skmValue);
+    var skm = 'Reg. SKM: ' + (skmVerified ? skmValue : '[Belum Disahkan]');
     var skmEl = $('#brand-skm');
     var footerEl = $('#footer-reg');
     if (nameEl && t.coop_name) nameEl.textContent = t.coop_name;
@@ -376,6 +406,10 @@
     form.addEventListener('submit', async function (ev) {
       ev.preventDefault();
       if (!state.profile) { toast('Log masuk sebagai ahli dahulu.', 'err'); return; }
+      if (state.profile.member_status !== 'ACTIVE') {
+        toast('Muat naik resit hanya tersedia selepas keahlian disahkan.', 'err');
+        return;
+      }
       var fileInput = $('#receipt-file');
       var file = fileInput && fileInput.files && fileInput.files[0];
       var err = KOMIB.api.validateReceiptFile(file);

@@ -170,9 +170,9 @@
     DEPUTY_CHAIRMAN: 'Timbalan Pengerusi',
     SECRETARY: 'Setiausaha',
     TREASURER: 'Bendahari',
-    ALK_BUSINESS: 'ALK Perniagaan',
-    ALK_ICT: 'ALK ICT',
-    ALK_EDUCATION: 'ALK Pendidikan',
+    ALK_BUSINESS: 'ALK Perniagaan & Perundingan',
+    ALK_ICT: 'ALK Teknologi, ICT & Inovasi',
+    ALK_EDUCATION: 'ALK Pendidikan, Latihan & Pembangunan Bakat',
     SYSTEM_ADMIN: 'Pentadbir Sistem'
   };
 
@@ -270,9 +270,9 @@
         { user_id: 'demo-user-seat2', tenant_id: T, display_name: 'Siti Sarah', board_role: 'DEPUTY_CHAIRMAN', portfolio_title: 'Timbalan Pengerusi' },
         { user_id: 'demo-user-secretary', tenant_id: T, display_name: 'Saidatul Farah', board_role: 'SECRETARY', portfolio_title: 'Setiausaha' },
         { user_id: 'demo-user-treasurer', tenant_id: T, display_name: 'Zalina', board_role: 'TREASURER', portfolio_title: 'Bendahari' },
-        { user_id: 'demo-user-seat5', tenant_id: T, display_name: "Mohd Abu Sa'id", board_role: 'ALK_BUSINESS', portfolio_title: 'ALK Perniagaan & Kewangan' },
-        { user_id: 'demo-user-seat6', tenant_id: T, display_name: 'Suhairi', board_role: 'ALK_ICT', portfolio_title: 'ALK ICT & Digital' },
-        { user_id: 'demo-user-seat7', tenant_id: T, display_name: 'Adilah', board_role: 'ALK_EDUCATION', portfolio_title: 'ALK Pendidikan & Latihan' },
+        { user_id: 'demo-user-seat5', tenant_id: T, display_name: "Mohd Abu Sa'id", board_role: 'ALK_BUSINESS', portfolio_title: 'ALK Pembangunan Perniagaan & Perundingan' },
+        { user_id: 'demo-user-seat6', tenant_id: T, display_name: 'Suhairi', board_role: 'ALK_ICT', portfolio_title: 'ALK Teknologi, ICT & Inovasi' },
+        { user_id: 'demo-user-seat7', tenant_id: T, display_name: 'Adilah', board_role: 'ALK_EDUCATION', portfolio_title: 'ALK Pendidikan, Latihan & Pembangunan Bakat' },
         { user_id: 'demo-user-sysadmin', tenant_id: T, display_name: 'SysAdmin KOMIB', board_role: 'SYSTEM_ADMIN', portfolio_title: 'Pentadbir Sistem' }
       ],
       services: [
@@ -587,6 +587,9 @@
     var err = validateReceiptFile(file);
     if (err) return Promise.reject(new Error(err));
     if (!profile) return Promise.reject(new Error('Profil ahli tidak dijumpai.'));
+    if (profile.member_status !== 'ACTIVE') {
+      return Promise.reject(new Error('Muat naik resit hanya tersedia selepas keahlian disahkan.'));
+    }
     var path = 'receipts/' + profile.tenant_id + '/' + profile.member_id + '/' + Date.now() + '-' + safeFileName(file.name);
     return clientRef.storage.from('komib-receipts').upload(path, file, {
       contentType: mimeFor(file), cacheControl: '3600', upsert: false
@@ -620,6 +623,9 @@
   };
 
   live.deleteMyLedgerRow = function (profile, ledgerId) {
+    if (!profile || profile.member_status !== 'ACTIVE') {
+      return Promise.reject(new Error('Tindakan hanya tersedia untuk ahli yang aktif.'));
+    }
     // RLS ledger_member_delete_own: hanya baris PENDING_TREASURER milik sendiri.
     return clientRef.from('coop_financial_ledger').delete().eq('ledger_id', ledgerId).eq('member_id', profile.member_id)
       .eq('verification_status', 'PENDING_TREASURER').select('ledger_id, receipt_storage_path').then(function (r) {
@@ -909,7 +915,7 @@
   demo.getMyProfile = function () { return demo.ensureProfile(); };
 
   demo.getMyLedger = function (profile) {
-    if (!profile) return Promise.resolve([]);
+    if (!profile || profile.member_status !== 'ACTIVE') return Promise.resolve([]);
     return Promise.resolve(demoDb.ledger.filter(function (l) { return l.member_id === profile.member_id; })
       .sort(function (a, b) { return b.recorded_at.localeCompare(a.recorded_at); }));
   };
@@ -920,6 +926,7 @@
         var err = validateReceiptFile(file);
         if (err) return reject(new Error(err));
         if (!profile) return reject(new Error('Profil ahli tidak dijumpai.'));
+        if (profile.member_status !== 'ACTIVE') return reject(new Error('Muat naik resit hanya tersedia selepas keahlian disahkan.'));
         var path = 'receipts/' + profile.tenant_id + '/' + profile.member_id + '/' + Date.now() + '-' + safeFileName(file.name);
         demoDb.receiptFiles[path] = { name: file.name, size: file.size, type: file.type || 'application/octet-stream' };
         demoDb.ledger.unshift({
@@ -940,6 +947,9 @@
   };
 
   demo.deleteMyLedgerRow = function (profile, ledgerId) {
+    if (!profile || profile.member_status !== 'ACTIVE') {
+      return Promise.reject(new Error('Tindakan hanya tersedia untuk ahli yang aktif.'));
+    }
     var idx = -1;
     demoDb.ledger.forEach(function (l, i) {
       if (l.ledger_id === ledgerId && l.member_id === profile.member_id && l.verification_status === 'PENDING_TREASURER') idx = i;
