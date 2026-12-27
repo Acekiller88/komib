@@ -1,0 +1,39 @@
+{
+  "name": "KOMIB — Portal Koperasi MIMOS Berhad & Sistem 7-ALK",
+  "short_name": "KOMIB",
+  "description": "Portal rasmi KOMIB: keahlian, lejar syer peribadi, galeri, laporan AGM dan konsol admin 7-ALK.",
+  "id": "komib-portal",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#F8FAFC",
+  "theme_color": "#13165C",
+  "lang": "ms",
+  "dir": "ltr",
+  "categories": [
+    "business",
+    "finance",
+    "productivity"
+  ],
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
