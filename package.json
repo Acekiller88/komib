@@ -1,0 +1,12 @@
+{
+  "name": "komib-portal",
+  "private": true,
+  "description": "KOMIB static portal (no build step); package.json exists for dev tests only.",
+  "scripts": {
+    "build": "node scripts/build-config.mjs",
+    "test": "node tests/smoke-demo.mjs"
+  },
+  "devDependencies": {
+    "jsdom": "^26.0.0"
+  }
+}

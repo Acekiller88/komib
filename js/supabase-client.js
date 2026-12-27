@@ -70,14 +70,71 @@
     return node;
   }
 
+  var TOAST_ICONS = { ok: '\u2713', err: '!', info: 'i' };
   function toast(message, type) {
+    type = type || 'info';
     var host = document.getElementById('toast-host');
     if (!host) { host = el('div', { id: 'toast-host', class: 'toast-host', 'aria-live': 'polite' }); document.body.appendChild(host); }
-    var t = el('div', { class: 'toast toast-' + (type || 'info'), role: 'status', text: safeText(message) });
+    // Had 3 toast serentak: buang yang tertua.
+    while (host.children.length >= 3) host.firstChild.remove();
+    var t = el('div', { class: 'toast toast-' + type, role: type === 'err' ? 'alert' : 'status' }, [
+      el('span', { class: 't-icon', 'aria-hidden': 'true', text: TOAST_ICONS[type] || 'i' }),
+      el('span', { class: 't-msg', text: safeText(message) })
+    ]);
+    var timer = null;
+    function dismiss() { clearTimeout(timer); t.classList.remove('show'); setTimeout(function () { t.remove(); }, 300); }
+    function arm() { clearTimeout(timer); timer = setTimeout(dismiss, type === 'err' ? 7000 : 4500); }
+    t.append(el('button', { class: 't-close', type: 'button', 'aria-label': 'Tutup notifikasi', text: '\u00d7', onclick: dismiss }));
+    t.addEventListener('mouseenter', function () { clearTimeout(timer); });
+    t.addEventListener('mouseleave', arm);
     host.appendChild(t);
     requestAnimationFrame(function () { t.classList.add('show'); });
-    setTimeout(function () { t.classList.remove('show'); setTimeout(function () { t.remove(); }, 300); }, 4500);
+    arm();
   }
+
+  /* Empty state: ikon + tajuk + teks + tindakan pilihan. */
+  function emptyState(title, text, action) {
+    return el('div', { class: 'empty-state' }, [
+      el('span', { class: 'es-icon', 'aria-hidden': 'true', text: '\u{1F4ED}' }),
+      el('span', { class: 'es-title', text: title }),
+      text ? el('span', { text: text }) : null,
+      action ? el('div', {}, [el('button', { class: 'btn btn-ghost btn-sm', type: 'button', text: action.label, onclick: action.onclick })]) : null
+    ]);
+  }
+
+  /* Butang sibuk (spinner + aria-busy). */
+  function setBusy(btn, busy) {
+    if (!btn) return;
+    btn.disabled = Boolean(busy);
+    if (busy) btn.setAttribute('aria-busy', 'true'); else btn.removeAttribute('aria-busy');
+  }
+
+  /* Label sel jadual daripada <thead> (untuk kad bertindan di mobile). */
+  function labelTable(table) {
+    var heads = Array.prototype.map.call(table.querySelectorAll('thead th'), function (th) { return th.textContent.trim(); });
+    Array.prototype.forEach.call(table.querySelectorAll('tbody tr'), function (tr) {
+      Array.prototype.forEach.call(tr.children, function (td, i) {
+        if (td.hasAttribute('colspan')) { td.classList.add('empty-cell'); return; }
+        if (heads[i] && td.getAttribute('data-label') !== heads[i]) td.setAttribute('data-label', heads[i]);
+      });
+    });
+  }
+  function watchTables() {
+    Array.prototype.forEach.call(document.querySelectorAll('table.table'), function (table) {
+      var body = table.tBodies[0];
+      if (!body || table.dataset.labelled) return;
+      table.dataset.labelled = '1';
+      var busy = false;
+      new MutationObserver(function () {
+        if (busy) return; busy = true;
+        labelTable(table);
+        setTimeout(function () { busy = false; }, 0);
+      }).observe(body, { childList: true });
+      labelTable(table);
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watchTables);
+  else watchTables();
 
   var STATUS_META = {
     PENDING_REVIEW:   { label: 'Menunggu Semakan',        cls: 'badge-warn' },
@@ -119,9 +176,14 @@
     SYSTEM_ADMIN: 'Pentadbir Sistem'
   };
 
+  function errText(err) {
+    if (err && typeof err === 'object') return safeText(err.message || err.details || err.hint || err.error_description, 'Ralat tidak diketahui');
+    return safeText(err, 'Ralat tidak diketahui');
+  }
+
   var ui = {
     safeText: safeText, safeNum: safeNum, fmtMYR: fmtMYR, fmtDate: fmtDate, fmtDateTime: fmtDateTime,
-    el: el, toast: toast, statusMeta: statusMeta, badge: badge,
+    el: el, toast: toast, errText: errText, emptyState: emptyState, setBusy: setBusy, statusMeta: statusMeta, badge: badge,
     ENTRY_LABELS: ENTRY_LABELS, ROLE_LABELS: ROLE_LABELS
   };
   KOMIB.ui = ui;
@@ -317,7 +379,8 @@
   };
 
   function genMembershipNo() {
-    return 'KMB-' + Date.now().toString(36).toUpperCase().slice(-6);
+    var rnd = (window.crypto && crypto.getRandomValues) ? crypto.getRandomValues(new Uint32Array(1))[0] : Math.floor(Math.random() * 4294967295);
+    return 'KMB-' + (Date.now().toString(36).slice(-3) + rnd.toString(36).slice(0, 3)).toUpperCase();
   }
 
   /* Demo cermin polisi RLS: tetapan portal & katalog perkhidmatan — SYSTEM_ADMIN sahaja. */
@@ -328,6 +391,15 @@
     });
     if (!ok) throw new Error('RLS: hanya Pentadbir Sistem (SYSTEM_ADMIN) boleh mengubah tetapan portal & katalog perkhidmatan.');
   }
+  /* Demo cermin RLS: peranan tertentu (atau mana-mana peranan lembaga bila role kosong). */
+  function demoRequireRole(role, msg) {
+    var session = demoGetSession();
+    var ok = session && demoDb.boardRoles.some(function (r) {
+      return r.user_id === session.user.id && (!role || r.board_role === role);
+    });
+    if (!ok) throw new Error(msg);
+  }
+  function demoUid() { var s = demoGetSession(); return s ? s.user.id : null; }
   function safeFileName(name) {
     return safeText(name, 'resit').replace(/[^A-Za-z0-9._-]+/g, '-').slice(-80) || 'resit';
   }
@@ -359,6 +431,14 @@
 
   /* ======================= 4. API bersepadu ============================== */
 
+  var EXT_MIME = { pdf: 'application/pdf', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', svg: 'image/svg+xml' };
+  function mimeFor(file) {
+    var t = (file.type || '').toLowerCase();
+    if (t) return t;
+    var m = /\.([a-z0-9]+)$/i.exec(safeText(file.name));
+    return (m && EXT_MIME[m[1].toLowerCase()]) || 'application/octet-stream';
+  }
+
   var MAX_RECEIPT_BYTES = 5 * 1024 * 1024; // 5 MB (sepadan bucket komib-receipts)
   var RECEIPT_MIMES = ['application/pdf', 'image/jpeg', 'image/png'];
 
@@ -376,6 +456,17 @@
   /* ---------- Implementasi LIVE (Supabase) ---------- */
   var live = {};
   var clientRef = null; // ditetapkan semasa boot
+
+  /* PostgREST memulangkan 0 baris TANPA ralat bila RLS menapis semua baris.
+     Mutasi mesti `.select()` dan disahkan di sini supaya UI tidak melaporkan
+     "berjaya" untuk tindakan yang sebenarnya ditolak. */
+  function assertRows(r, msg) {
+    if (r.error) throw r.error;
+    if (!r.data || !r.data.length) {
+      throw new Error(msg || 'Tiada rekod dikemas kini — tindakan ditolak oleh RLS atau rekod tidak wujud.');
+    }
+    return true;
+  }
 
   live.getSession = function () { return clientRef.auth.getSession().then(function (r) { return r.data ? r.data.session : null; }); };
 
@@ -412,7 +503,10 @@
         auth_user_id: user.id
       };
       return clientRef.from('coop_members').insert(row).then(function (r) {
-        if (r.error) console.warn('[KOMIB] Baris ahli gagal dicipta:', r.error.message);
+        if (r.error) {
+          console.warn('[KOMIB] Baris ahli gagal dicipta:', r.error.message);
+          throw new Error('Akaun dicipta tetapi rekod ahli gagal disimpan (' + safeText(r.error.message) + '). Log masuk semula atau hubungi Setiausaha.');
+        }
         return r.data;
       });
     });
@@ -435,10 +529,15 @@
 
   live.signOut = function () { return clientRef.auth.signOut().then(function (r) { if (r.error) throw r.error; return true; }); };
 
+  var tenantCache = null;
   live.getTenant = function () {
+    // Cache 30s: dipanggil berulang oleh banyak operasi tulis; tetapan baharu dilihat selepas invalidate.
+    if (tenantCache && Date.now() - tenantCache.at < 30000) return Promise.resolve(tenantCache.row);
     return clientRef.from('coop_tenants').select('*').eq('is_active', true).limit(1).then(function (r) {
       if (r.error) throw r.error;
-      return (r.data && r.data[0]) || null;
+      var row = (r.data && r.data[0]) || null;
+      tenantCache = row ? { row: row, at: Date.now() } : null;
+      return row;
     });
   };
 
@@ -490,7 +589,7 @@
     if (!profile) return Promise.reject(new Error('Profil ahli tidak dijumpai.'));
     var path = 'receipts/' + profile.tenant_id + '/' + profile.member_id + '/' + Date.now() + '-' + safeFileName(file.name);
     return clientRef.storage.from('komib-receipts').upload(path, file, {
-      contentType: file.type || 'application/octet-stream', cacheControl: '3600', upsert: false
+      contentType: mimeFor(file), cacheControl: '3600', upsert: false
     }).then(function (r) {
       if (r.error) throw r.error;
       return clientRef.from('coop_financial_ledger').insert({
@@ -501,7 +600,14 @@
         receipt_ref: entry.receipt_ref,
         receipt_storage_path: path,
         verification_status: 'PENDING_TREASURER'
-      }).then(function (r2) { if (r2.error) throw r2.error; return r2.data; });
+      }).then(function (r2) {
+        if (r2.error) {
+          // Jangan tinggalkan fail yatim jika baris lejar gagal dicipta.
+          return clientRef.storage.from('komib-receipts').remove([path]).then(
+            function () { throw r2.error; }, function () { throw r2.error; });
+        }
+        return r2.data;
+      });
     });
   };
 
@@ -516,7 +622,13 @@
   live.deleteMyLedgerRow = function (profile, ledgerId) {
     // RLS ledger_member_delete_own: hanya baris PENDING_TREASURER milik sendiri.
     return clientRef.from('coop_financial_ledger').delete().eq('ledger_id', ledgerId).eq('member_id', profile.member_id)
-      .eq('verification_status', 'PENDING_TREASURER').then(function (r) { if (r.error) throw r.error; return true; });
+      .eq('verification_status', 'PENDING_TREASURER').select('ledger_id, receipt_storage_path').then(function (r) {
+        assertRows(r, 'Resit tidak dapat ditarik balik (bukan status menunggu atau bukan milik anda).');
+        var path = r.data[0].receipt_storage_path;
+        if (!path) return true;
+        // Bersihkan fail yatim; kegagalan di sini tidak membatalkan penarikan balik.
+        return clientRef.storage.from('komib-receipts').remove([path]).then(function () { return true; }, function () { return true; });
+      });
   };
 
   live.getMyBoardRole = function (session) {
@@ -538,9 +650,12 @@
 
   live.updateMemberStatus = function (memberId, status, userId) {
     var patch = { member_status: status, updated_at: new Date().toISOString() };
-    if (status === 'ACTIVE') patch.approved_by = userId || null;
-    return clientRef.from('coop_members').update(patch).eq('member_id', memberId).then(function (r) {
-      if (r.error) throw r.error; return true;
+    if (status === 'ACTIVE') {
+      patch.approved_by = userId || null;
+      patch.joined_date = new Date().toISOString().slice(0, 10);
+    }
+    return clientRef.from('coop_members').update(patch).eq('member_id', memberId).select('member_id').then(function (r) {
+      return assertRows(r, 'Status ahli tidak berubah — hanya Setiausaha boleh mengesahkan/menolak ahli.');
     });
   };
 
@@ -552,14 +667,16 @@
   live.setLedgerStatus = function (ledgerId, status, userId) {
     return clientRef.from('coop_financial_ledger').update({
       verification_status: status, verified_by: userId || null, updated_at: new Date().toISOString()
-    }).eq('ledger_id', ledgerId).then(function (r) { if (r.error) throw r.error; return true; });
+    }).eq('ledger_id', ledgerId).select('ledger_id').then(function (r) {
+      return assertRows(r, 'Status resit tidak berubah — hanya Bendahari boleh lulus/tolak resit.');
+    });
   };
 
   live.setAgmStatus = function (reportId, status) {
     var patch = { approval_status: status, updated_at: new Date().toISOString() };
     if (status === 'AGM_ADOPTED') patch.published_at = new Date().toISOString();
-    return clientRef.from('coop_agm_reports').update(patch).eq('report_id', reportId)
-      .then(function (r) { if (r.error) throw r.error; return true; });
+    return clientRef.from('coop_agm_reports').update(patch).eq('report_id', reportId).select('report_id')
+      .then(function (r) { return assertRows(r, 'Status AGM tidak berubah — tindakan ditolak oleh RLS.'); });
   };
 
   live.listInquiries = function () {
@@ -569,7 +686,7 @@
 
   live.setInquiryStatus = function (inquiryId, status) {
     return clientRef.from('coop_service_inquiries').update({ status: status, updated_at: new Date().toISOString() })
-      .eq('inquiry_id', inquiryId).then(function (r) { if (r.error) throw r.error; return true; });
+      .eq('inquiry_id', inquiryId).select('inquiry_id').then(function (r) { return assertRows(r); });
   };
 
   live.getPublicAssetUrl = function (path) {
@@ -597,16 +714,17 @@
         is_active: Boolean(svc.is_active)
       };
       if (!row.title) throw new Error('Tajuk perkhidmatan diperlukan.');
-      var q = svc.service_id
-        ? clientRef.from('coop_services').update(row).eq('service_id', svc.service_id)
-        : clientRef.from('coop_services').insert(row);
-      return q.then(function (r) { if (r.error) throw r.error; return true; });
+      if (svc.service_id) {
+        return clientRef.from('coop_services').update(row).eq('service_id', svc.service_id).select('service_id')
+          .then(function (r) { return assertRows(r, 'Perkhidmatan tidak dikemas kini — hanya Pentadbir Sistem dibenarkan.'); });
+      }
+      return clientRef.from('coop_services').insert(row).then(function (r) { if (r.error) throw r.error; return true; });
     });
   };
 
   live.deleteService = function (serviceId) {
-    return clientRef.from('coop_services').delete().eq('service_id', serviceId)
-      .then(function (r) { if (r.error) throw r.error; return true; });
+    return clientRef.from('coop_services').delete().eq('service_id', serviceId).select('service_id')
+      .then(function (r) { return assertRows(r, 'Perkhidmatan tidak dipadam — hanya Pentadbir Sistem dibenarkan.'); });
   };
 
   live.updateTenantSettings = function (patch) {
@@ -615,11 +733,12 @@
       var clean = {};
       ['coop_name', 'tagline', 'skm_reg_no', 'primary_hex', 'accent_hex'].forEach(function (k) {
         if (patch[k] !== undefined && patch[k] !== null) clean[k] = safeText(patch[k]).trim();
+        if ((k === 'tagline' || k === 'skm_reg_no') && clean[k] === '') clean[k] = null;
       });
       if (clean.primary_hex && !/^#[0-9a-fA-F]{6}$/.test(clean.primary_hex)) throw new Error('Warna utama mesti format #RRGGBB.');
       if (clean.accent_hex && !/^#[0-9a-fA-F]{6}$/.test(clean.accent_hex)) throw new Error('Warna aksen mesti format #RRGGBB.');
-      return clientRef.from('coop_tenants').update(clean).eq('tenant_id', tenant.tenant_id)
-        .then(function (r) { if (r.error) throw r.error; return true; });
+      return clientRef.from('coop_tenants').update(clean).eq('tenant_id', tenant.tenant_id).select('tenant_id')
+        .then(function (r) { tenantCache = null; return assertRows(r, 'Tetapan tidak disimpan — hanya Pentadbir Sistem dibenarkan.'); });
     });
   };
 
@@ -630,7 +749,7 @@
       if (!tenant) throw new Error('Tenant tidak dijumpai.');
       var path = 'assets/' + tenant.tenant_id + '/' + safeText(folder, 'misc') + '/' + Date.now() + '-' + safeFileName(file.name);
       return clientRef.storage.from('komib-public-assets').upload(path, file, {
-        contentType: file.type || 'application/octet-stream', cacheControl: '3600', upsert: false
+        contentType: mimeFor(file), cacheControl: '3600', upsert: false
       }).then(function (r) { if (r.error) throw r.error; return path; });
     });
   };
@@ -664,13 +783,13 @@
       if (patch[k] !== undefined) clean[k] = safeText(patch[k]).trim() || null;
     });
     if (patch.is_published !== undefined) clean.is_published = Boolean(patch.is_published);
-    return clientRef.from('coop_gallery_items').update(clean).eq('gallery_id', galleryId)
-      .then(function (r) { if (r.error) throw r.error; return true; });
+    return clientRef.from('coop_gallery_items').update(clean).eq('gallery_id', galleryId).select('gallery_id')
+      .then(function (r) { return assertRows(r); });
   };
 
   live.deleteGalleryItem = function (galleryId) {
-    return clientRef.from('coop_gallery_items').delete().eq('gallery_id', galleryId)
-      .then(function (r) { if (r.error) throw r.error; return true; });
+    return clientRef.from('coop_gallery_items').delete().eq('gallery_id', galleryId).select('gallery_id')
+      .then(function (r) { return assertRows(r); });
   };
 
   live.createAgmReport = function (rep, file) {
@@ -698,17 +817,20 @@
     if (patch.session_year !== undefined) clean.session_year = Math.round(safeNum(patch.session_year, new Date().getFullYear()));
     if (patch.title !== undefined) clean.title = safeText(patch.title).trim();
     if (patch.summary !== undefined) clean.summary = safeText(patch.summary).trim() || null;
-    return clientRef.from('coop_agm_reports').update(clean).eq('report_id', reportId)
-      .then(function (r) { if (r.error) throw r.error; return true; });
+    return clientRef.from('coop_agm_reports').update(clean).eq('report_id', reportId).select('report_id')
+      .then(function (r) { return assertRows(r, 'Laporan tidak dikemas kini (laporan AGM_ADOPTED dikunci).'); });
   };
 
   live.deleteAgmReport = function (reportId) {
-    return clientRef.from('coop_agm_reports').delete().eq('report_id', reportId)
-      .then(function (r) { if (r.error) throw r.error; return true; });
+    return clientRef.from('coop_agm_reports').delete().eq('report_id', reportId).select('report_id')
+      .then(function (r) { return assertRows(r, 'Laporan tidak dipadam (laporan AGM_ADOPTED dikunci).'); });
   };
 
   live.onChange = function (cb) {
-    clientRef.auth.onAuthStateChange(function () { cb(null); });
+    // Abaikan TOKEN_REFRESHED / USER_UPDATED / INITIAL_SESSION: elak muat semula konsol & skrol ke atas.
+    clientRef.auth.onAuthStateChange(function (event) {
+      if (event === 'SIGNED_IN' || event === 'SIGNED_OUT') cb(null);
+    });
   };
 
   /* ---------- Implementasi DEMO (cermin RLS dalam pelayar) ---------- */
@@ -842,9 +964,11 @@
   };
 
   demo.updateMemberStatus = function (memberId, status) {
+    try { demoRequireRole('SECRETARY', 'RLS: hanya Setiausaha boleh mengesahkan/menolak ahli.'); } catch (e) { return Promise.reject(e); }
     var m = demoDb.members.filter(function (x) { return x.member_id === memberId; })[0];
     if (!m) return Promise.reject(new Error('Ahli tidak dijumpai.'));
     m.member_status = status;
+    if (status === 'ACTIVE') { m.approved_by = demoUid(); m.joined_date = new Date().toISOString().slice(0, 10); }
     demoSave();
     return Promise.resolve(true);
   };
@@ -855,16 +979,25 @@
   };
 
   demo.setLedgerStatus = function (ledgerId, status) {
+    try { demoRequireRole('TREASURER', 'RLS: hanya Bendahari boleh lulus/tolak resit.'); } catch (e) { return Promise.reject(e); }
     var l = demoDb.ledger.filter(function (x) { return x.ledger_id === ledgerId; })[0];
     if (!l) return Promise.reject(new Error('Baris lejar tidak dijumpai.'));
     l.verification_status = status;
+    l.verified_by = demoUid();
     demoSave();
     return Promise.resolve(true);
   };
 
   demo.setAgmStatus = function (reportId, status) {
+    try {
+      if (status === 'AGM_ADOPTED') demoRequireRole('SECRETARY', 'RLS: hanya Setiausaha boleh menerbitkan AGM.');
+      else demoRequireRole(null, 'RLS: hanya ahli lembaga boleh mengubah status AGM.');
+    } catch (e) { return Promise.reject(e); }
     var a = demoDb.agm.filter(function (x) { return x.report_id === reportId; })[0];
     if (!a) return Promise.reject(new Error('Laporan AGM tidak dijumpai.'));
+    if (a.approval_status === 'AGM_ADOPTED' && !(status === 'AGM_ADOPTED' || demoGetSession() && demoDb.boardRoles.some(function (r) { return r.user_id === demoUid() && r.board_role === 'SECRETARY'; }))) {
+      return Promise.reject(new Error('RLS: laporan AGM_ADOPTED dikunci.'));
+    }
     a.approval_status = status;
     if (status === 'AGM_ADOPTED') a.published_at = new Date().toISOString();
     demoSave();
@@ -933,7 +1066,7 @@
         if (patch.primary_hex && !HEX.test(patch.primary_hex)) return reject(new Error('Warna utama mesti format #RRGGBB.'));
         if (patch.accent_hex && !HEX.test(patch.accent_hex)) return reject(new Error('Warna aksen mesti format #RRGGBB.'));
         ['coop_name', 'tagline', 'skm_reg_no', 'primary_hex', 'accent_hex'].forEach(function (k) {
-          if (patch[k] !== undefined && patch[k] !== null) demoDb.tenant[k] = safeText(patch[k]).trim();
+          if (patch[k] !== undefined && patch[k] !== null) demoDb.tenant[k] = safeText(patch[k]).trim() || ((k === 'tagline' || k === 'skm_reg_no') ? null : demoDb.tenant[k]);
         });
         demoSave();
         resolve(demoDb.tenant);
@@ -956,7 +1089,7 @@
   };
 
   demo.createGalleryItem = function (item, file) {
-    return demo.uploadPublicAsset(file, 'gallery').catch(function () { return null; }).then(function () {
+    return (file ? demo.uploadPublicAsset(file, 'gallery') : Promise.resolve(null)).then(function () {
       demoDb.gallery.unshift({
         gallery_id: 'g-' + Date.now().toString(36), tenant_id: demoDb.tenant.tenant_id,
         title: safeText(item.title).trim(), category: safeText(item.category, 'EVENTS'),
@@ -987,7 +1120,7 @@
   };
 
   demo.createAgmReport = function (rep, file) {
-    return demo.uploadPublicAsset(file, 'agm').catch(function () { return null; }).then(function (path) {
+    return (file ? demo.uploadPublicAsset(file, 'agm') : Promise.resolve(null)).then(function (path) {
       demoDb.agm.unshift({
         report_id: 'a-' + Date.now().toString(36), tenant_id: demoDb.tenant.tenant_id,
         session_year: Math.round(safeNum(rep.session_year, new Date().getFullYear())),
@@ -1000,8 +1133,10 @@
   };
 
   demo.updateAgmMeta = function (reportId, patch) {
+    try { demoRequireRole(null, 'RLS: hanya ahli lembaga.'); } catch (e) { return Promise.reject(e); }
     var a = demoDb.agm.filter(function (x) { return x.report_id === reportId; })[0];
     if (!a) return Promise.reject(new Error('Laporan AGM tidak dijumpai.'));
+    if (a.approval_status === 'AGM_ADOPTED') return Promise.reject(new Error('RLS: laporan AGM_ADOPTED dikunci.'));
     if (patch.session_year !== undefined) a.session_year = Math.round(safeNum(patch.session_year, a.session_year));
     if (patch.title !== undefined) a.title = safeText(patch.title).trim();
     if (patch.summary !== undefined) a.summary = safeText(patch.summary).trim() || null;
@@ -1010,6 +1145,9 @@
   };
 
   demo.deleteAgmReport = function (reportId) {
+    try { demoRequireRole(null, 'RLS: hanya ahli lembaga.'); } catch (e) { return Promise.reject(e); }
+    var cur = demoDb.agm.filter(function (x) { return x.report_id === reportId; })[0];
+    if (cur && cur.approval_status === 'AGM_ADOPTED') return Promise.reject(new Error('RLS: laporan AGM_ADOPTED dikunci.'));
     demoDb.agm = demoDb.agm.filter(function (x) { return x.report_id !== reportId; });
     demoSave();
     return Promise.resolve(true);

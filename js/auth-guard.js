@@ -11,6 +11,8 @@
   var el = ui.el, toast = ui.toast;
 
   var state = { session: null, profile: null, boardRole: null, tenant: null, busy: false };
+  var publicRendered = false;
+  var warnedUnlinked = null;
   KOMIB.guard = { state: state, refresh: refreshAndRoute };
 
   function $(sel) { return document.querySelector(sel); }
@@ -18,12 +20,21 @@
   /* ------------------------------ Routing ------------------------------- */
 
   function setView(name) {
+    var changed = document.body.dataset.activeView !== name;
     ['public', 'member', 'admin'].forEach(function (v) {
       var node = document.getElementById('view-' + v);
       if (node) node.hidden = v !== name;
     });
     document.body.dataset.activeView = name;
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    // Nav awam (anchor ke seksyen awam) tidak relevan dalam portal ahli / konsol admin.
+    var pubNav = document.querySelector('.site-header .nav');
+    if (pubNav) pubNav.hidden = name !== 'public';
+    // Skrol ke atas hanya bila paparan benar-benar bertukar (bukan setiap muat semula data).
+    if (changed) {
+      var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
+    }
+    return changed;
   }
 
   function displayName() {
@@ -61,7 +72,7 @@
       await KOMIB.api.signOut();
       toast('Anda telah log keluar.', 'info');
     } catch (err) {
-      toast('Log keluar gagal: ' + ui.safeText(err.message || err), 'err');
+      toast('Log keluar gagal: ' + ui.errText(err), 'err');
     }
     await refreshAndRoute();
   }
@@ -103,10 +114,10 @@
     tbody.textContent = '';
     var rows = [];
     try { rows = await KOMIB.api.getMyLedger(state.profile); } catch (err) {
-      toast('Gagal memuatkan lejar: ' + ui.safeText(err.message || err), 'err');
+      toast('Gagal memuatkan lejar: ' + ui.errText(err), 'err');
     }
     if (!rows.length) {
-      tbody.append(el('tr', {}, [el('td', { colspan: '6', class: 'muted', text: 'Tiada rekod lejar. Muat naik resit pertama anda di borang di sebelah.' })]));
+      tbody.append(el('tr', {}, [el('td', { colspan: '6', class: 'empty-cell' }, [ui.emptyState('Tiada rekod lejar', 'Muat naik resit pertama anda untuk bermula.', { label: 'Pergi ke borang resit', onclick: function () { var f = $('#receipt-ref'); if (f) { f.scrollIntoView({ behavior: 'smooth', block: 'center' }); f.focus(); } } })])]));
       return;
     }
     rows.forEach(function (r) {
@@ -124,7 +135,7 @@
               await KOMIB.api.deleteMyLedgerRow(state.profile, r.ledger_id);
               toast('Resit ditarik balik.', 'ok');
               renderMemberLedger();
-            } catch (err) { toast('Gagal menarik resit: ' + ui.safeText(err.message || err), 'err'); }
+            } catch (err) { toast('Gagal menarik resit: ' + ui.errText(err), 'err'); }
           }
         }));
       }
@@ -152,7 +163,7 @@
         toast('Pautan resit tidak dijumpai.', 'err');
       }
     } catch (err) {
-      toast('Gagal buka resit: ' + ui.safeText(err.message || err), 'err');
+      toast('Gagal buka resit: ' + ui.errText(err), 'err');
     }
   }
 
@@ -181,7 +192,12 @@
       setView('member');
       renderMemberView();
     } else {
-      setView('public');
+      if (state.session && warnedUnlinked !== state.session.user.id) {
+        warnedUnlinked = state.session.user.id;
+        toast('Akaun anda belum dikaitkan dengan rekod ahli atau 7-ALK. Hubungi Setiausaha.', 'err');
+      }
+      // Segar semula kandungan awam (galeri/AGM/katalog) bila kembali ke paparan awam.
+      if (setView('public') && publicRendered) { renderPublicSections(); renderServices(); }
     }
     renderNavAuth();
     renderModeBanner();
@@ -197,14 +213,29 @@
   function renderModeBanner() {
     var banner = $('#mode-banner');
     if (!banner) return;
-    if (KOMIB.mode === 'demo') {
+    if (KOMIB.mode === 'demo' && KOMIB.envConfigured) {
+      // Env ada tetapi SDK Supabase gagal dimuat: jangan biarkan pengguna menyangka data direkod ke pangkalan data.
+      banner.hidden = false;
+      banner.className = 'banner banner-demo';
+      banner.setAttribute('role', 'alert');
+      banner.textContent = 'AMARAN: Supabase dikonfigurasi tetapi SDK gagal dimuat — aplikasi jatuh ke Mod Demo. Data TIDAK disimpan ke pangkalan data. Semak sambungan rangkaian/CDN dan muat semula.';
+    } else if (KOMIB.mode === 'demo') {
       banner.hidden = false;
       banner.className = 'banner banner-demo';
       banner.textContent = 'Mod Demo — data contoh disimpan dalam pelayar ini sahaja. Isi NEXT_PUBLIC_SUPABASE_URL & NEXT_PUBLIC_SUPABASE_ANON_KEY (lihat .env.example) untuk menyambung ke Supabase.';
     } else {
-      banner.hidden = false;
+      var dismissed = false;
+      try { dismissed = sessionStorage.getItem('komib-live-banner') === '1'; } catch (e) { /* aba */ }
       banner.className = 'banner banner-live';
-      banner.textContent = 'Disambung ke Supabase — keselamatan data dikuatkuasakan oleh RLS.';
+      banner.hidden = dismissed;
+      banner.textContent = '';
+      banner.append(el('div', { class: 'container banner-row' }, [
+        el('span', { text: 'Disambung ke Supabase — keselamatan data dikuatkuasakan oleh RLS.' }),
+        el('button', { class: 'banner-close', type: 'button', 'aria-label': 'Tutup banner', text: '\u00d7', onclick: function () {
+          banner.hidden = true;
+          try { sessionStorage.setItem('komib-live-banner', '1'); } catch (e) { /* aba */ }
+        } })
+      ]));
     }
   }
 
@@ -230,10 +261,11 @@
     if (!grid) return;
     KOMIB.api.listServices().then(function (rows) {
       grid.textContent = '';
+      publicRendered = true;
       var active = rows.filter(function (s) { return s.is_active !== false; })
         .sort(function (a, b) { return ui.safeNum(a.sort_order) - ui.safeNum(b.sort_order); });
       if (!active.length) {
-        grid.append(el('div', { class: 'empty-state', text: 'Katalog perkhidmatan akan diumumkan tidak lama lagi.' }));
+        grid.append(ui.emptyState('Katalog belum tersedia', 'Perkhidmatan akan diumumkan tidak lama lagi.'));
         return;
       }
       active.forEach(function (s) {
@@ -243,7 +275,11 @@
           el('p', { class: 'small muted', text: ui.safeText(s.description) })
         ]));
       });
-    }).catch(function (err) { console.warn('[KOMIB] services:', err); });
+    }).catch(function (err) {
+      console.warn('[KOMIB] services:', err);
+      grid.textContent = '';
+      grid.append(el('div', { class: 'empty-state', role: 'alert', text: 'Katalog perkhidmatan tidak dapat dimuatkan buat masa ini. Sila muat semula halaman.' }));
+    });
   }
 
   /* ------------------------- Pengikatan borang --------------------------- */
@@ -256,21 +292,18 @@
       if (state.busy) return;
       state.busy = true;
       var btn = form.querySelector('button[type="submit"]');
-      if (btn) btn.disabled = true;
+      ui.setBusy(btn, true);
       try {
         var email = $('#login-email').value.trim();
         var password = $('#login-password').value;
         var session = await KOMIB.api.signIn(email, password);
-        toast('Selamat datang, ' + displayName() + '!', 'ok');
         await refreshAndRoute();
-        if (session && !state.profile && !state.boardRole) {
-          toast('Akaun anda belum dikaitkan dengan rekod ahli/7-ALK. Hubungi Setiausaha.', 'err');
-        }
+        toast('Selamat datang, ' + displayName() + '!', 'ok');
       } catch (err) {
-        toast('Log masuk gagal: ' + ui.safeText(err.message || err), 'err');
+        toast('Log masuk gagal: ' + ui.errText(err), 'err');
       } finally {
         state.busy = false;
-        if (btn) btn.disabled = false;
+        ui.setBusy(btn, false);
       }
     });
   }
@@ -280,6 +313,7 @@
     if (!form) return;
     form.addEventListener('submit', async function (ev) {
       ev.preventDefault();
+      if (state.busy) return;
       var fullName = $('#reg-name').value.trim();
       var dept = $('#reg-dept').value.trim();
       var email = $('#reg-email').value.trim();
@@ -287,7 +321,8 @@
       if (fullName.length < 2) { toast('Nama penuh diperlukan.', 'err'); return; }
       if (password.length < 8) { toast('Kata laluan mesti sekurang-kurangnya 8 aksara.', 'err'); return; }
       var btn = form.querySelector('button[type="submit"]');
-      if (btn) btn.disabled = true;
+      ui.setBusy(btn, true);
+      state.busy = true;
       try {
         var result = await KOMIB.api.signUp(email, password, fullName, dept);
         if (result && result.needsEmailConfirm) {
@@ -298,9 +333,10 @@
         form.reset();
         await refreshAndRoute();
       } catch (err) {
-        toast('Pendaftaran gagal: ' + ui.safeText(err.message || err), 'err');
+        toast('Pendaftaran gagal: ' + ui.errText(err), 'err');
       } finally {
-        if (btn) btn.disabled = false;
+        state.busy = false;
+        ui.setBusy(btn, false);
       }
     });
   }
@@ -321,15 +357,15 @@
         return;
       }
       var btn = form.querySelector('button[type="submit"]');
-      if (btn) btn.disabled = true;
+      ui.setBusy(btn, true);
       try {
         await KOMIB.api.createInquiry(payload);
         toast('Pertanyaan dihantar. Pasukan 7-ALK akan menghubungi anda.', 'ok');
         form.reset();
       } catch (err) {
-        toast('Gagal menghantar pertanyaan: ' + ui.safeText(err.message || err), 'err');
+        toast('Gagal menghantar pertanyaan: ' + ui.errText(err), 'err');
       } finally {
-        if (btn) btn.disabled = false;
+        ui.setBusy(btn, false);
       }
     });
   }
@@ -352,16 +388,16 @@
       if (!entry.receipt_ref) { toast('No. rujukan resit diperlukan.', 'err'); return; }
       if (!Number.isFinite(entry.amount_myr) || entry.amount_myr <= 0) { toast('Jumlah mesti melebihi RM 0.', 'err'); return; }
       var btn = form.querySelector('button[type="submit"]');
-      if (btn) btn.disabled = true;
+      ui.setBusy(btn, true);
       try {
         await KOMIB.api.uploadReceipt(state.profile, entry, file);
         toast('Resit dimuat naik — menunggu kelulusan Bendahari.', 'ok');
         form.reset();
         renderMemberLedger();
       } catch (err2) {
-        toast('Muat naik gagal: ' + ui.safeText(err2.message || err2), 'err');
+        toast('Muat naik gagal: ' + ui.errText(err2), 'err');
       } finally {
-        if (btn) btn.disabled = false;
+        ui.setBusy(btn, false);
       }
     });
   }
@@ -392,7 +428,7 @@
         grid.textContent = '';
         var published = items.filter(function (i) { return i.is_published; });
         if (!published.length) {
-          grid.append(el('div', { class: 'empty-state', text: 'Galeri akan diisi tidak lama lagi.' }));
+          grid.append(ui.emptyState('Galeri masih kosong', 'Gambar aktiviti koperasi akan dipaparkan di sini.'));
           return;
         }
         published.forEach(function (g) {
@@ -421,7 +457,7 @@
       KOMIB.api.listAgmPublic().then(function (reports) {
         agmHost.textContent = '';
         if (!reports.length) {
-          agmHost.append(el('div', { class: 'empty-state', text: 'Tiada laporan AGM diterbitkan lagi.' }));
+          agmHost.append(ui.emptyState('Tiada laporan AGM', 'Laporan akan dipaparkan selepas diluluskan lembaga.'));
           return;
         }
         reports.forEach(function (r) {
@@ -446,7 +482,54 @@
 
   /* ------------------------------- Init --------------------------------- */
 
+  /* Tandakan pautan nav bahagian semasa (aria-current) mengikut skrol. */
+  function bindNavSpy() {
+    var links = Array.prototype.slice.call(document.querySelectorAll('.nav a[href^="#"]'));
+    if (!links.length || !('IntersectionObserver' in window)) return;
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (!e.isIntersecting) return;
+        links.forEach(function (a) {
+          if (a.getAttribute('href') === '#' + e.target.id) a.setAttribute('aria-current', 'true');
+          else a.removeAttribute('aria-current');
+        });
+      });
+    }, { rootMargin: '-40% 0px -55% 0px' });
+    links.forEach(function (a) {
+      var t = document.getElementById(a.getAttribute('href').slice(1));
+      if (t) io.observe(t);
+    });
+  }
+
+  /* Ralat inline di bawah medan (aria-describedby) selain toast. */
+  function fieldError(input, message) {
+    if (!input) return;
+    var id = input.id + '-err';
+    var node = document.getElementById(id);
+    if (!message) {
+      if (node) node.remove();
+      input.removeAttribute('aria-invalid'); input.removeAttribute('aria-describedby');
+      return;
+    }
+    if (!node) { node = el('div', { id: id, class: 'field-error', role: 'alert' }); input.parentNode.append(node); }
+    node.textContent = message;
+    input.setAttribute('aria-invalid', 'true');
+    input.setAttribute('aria-describedby', id);
+  }
+  function bindInlineValidation() {
+    var rules = [['#reg-name', function (v) { return v.trim().length < 2 ? 'Nama penuh diperlukan.' : ''; }],
+      ['#reg-password', function (v) { return v.length < 8 ? 'Kata laluan mesti sekurang-kurangnya 8 aksara (' + v.length + '/8).' : ''; }]];
+    rules.forEach(function (r) {
+      var input = $(r[0]);
+      if (!input) return;
+      input.addEventListener('blur', function () { fieldError(input, r[1](input.value)); });
+      input.addEventListener('input', function () { if (input.getAttribute('aria-invalid')) fieldError(input, r[1](input.value)); });
+    });
+  }
+
   KOMIB.coreReady.then(function () {
+    bindNavSpy();
+    bindInlineValidation();
     bindLogin();
     bindRegister();
     bindInquiry();
@@ -454,10 +537,17 @@
     bindDemoHint();
     renderPublicSections();
     renderServices();
-    KOMIB.api.onChange(function () { refreshAndRoute(); });
+    KOMIB.api.onChange(function () {
+      // Supabase boleh menembak SIGNED_IN semula bila tab difokus; abaikan jika pengguna sama.
+      KOMIB.api.getSession().then(function (s) {
+        var uid = s && s.user ? s.user.id : null;
+        var cur = state.session && state.session.user ? state.session.user.id : null;
+        if (uid !== cur) refreshAndRoute();
+      }).catch(function () { refreshAndRoute(); });
+    });
     refreshAndRoute();
   }).catch(function (err) {
     console.error('[KOMIB] coreReady gagal:', err);
-    toast('Ralat permulaan aplikasi: ' + ui.safeText(err.message || err), 'err');
+    toast('Ralat permulaan aplikasi: ' + ui.errText(err), 'err');
   });
 })();

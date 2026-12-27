@@ -132,5 +132,5 @@ Panduan penuh langkah-demi-langkah (SQL → akaun Auth → GitHub → Vercel →
 
 ```bash
 npm install jsdom           # dependency ujian sahaja — tiada build untuk aplikasi
-node tests/smoke-demo.mjs   # 63 ujian: RBAC 7-ALK + Pentadbir Sistem, kelulusan resit, CSV, AGM, katalog, galeri, tetapan portal, tema, keselamatan
+node tests/smoke-demo.mjs   # 72 ujian: RBAC 7-ALK + Pentadbir Sistem, kelulusan resit, CSV, AGM, katalog, galeri, tetapan portal, tema, keselamatan
 ```
