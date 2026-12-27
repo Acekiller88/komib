@@ -30,6 +30,7 @@ Portal rasmi **Koperasi MIMOS Berhad (KOMIB)** — penanda aras produk **White-L
 ```
 komib-portal/
 ├── index.html                        # Aplikasi 3-tingkat (Awam / Ahli / Konsol 7-ALK)
+├── manifest.webmanifest + sw.js + icons/  # PWA — installable di skrin utama telefon + offline shell
 ├── css/komib-theme.css               # Identiti terkunci + micro-interactions + tema white-label
 ├── js/
 │   ├── supabase-client.js            # Teras: env, API bersepadu Live/Demo, helpers selamat JSON
@@ -62,6 +63,10 @@ komib-portal/
 | Tema white-label | Indigo · Emerald · Royal Blue (penukar dalam header) |
 
 Mod LIVE mengambil warna tenant dari `coop_tenants.primary_hex / accent_hex` — koperasi lain boleh meniru portal ini tanpa menyentuh kod.
+
+## 📱 PWA — Mesra Semua Device
+
+Aplikasi ialah **Progressive Web App**: pengguna telefon boleh **"Add to Home Screen"** (iOS Safari / Chrome Android) — KOMIB terpasang seperti aplikasi asli dengan ikon sendiri, skrin penuh (`standalone`), dan **offline shell** (halaman & aset statik kekal dibuka walaupun tanpa internet; data Supabase sentiasa segar dari rangkaian).
 
 ---
 

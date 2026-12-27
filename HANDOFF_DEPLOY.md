@@ -14,6 +14,7 @@
 | Peranan SYSTEM_ADMIN + katalog `coop_services` | `supabase/migrations/003_content_and_system_admin.sql` | ✅ |
 | Seed Zero-PII (tenant + 8 kerusi ALK + katalog + data UAT) | `supabase/seed.sql` | ✅ |
 | Aplikasi statik (awam/ahli/konsol 7-ALK) | `index.html`, `css/`, `js/` | ✅ |
+| PWA (installable telefon + offline shell) | `manifest.webmanifest`, `sw.js`, `icons/` | ✅ |
 | Konfigurasi Vercel + CI keselamatan | `vercel.json`, `.github/workflows/security-check.yml` | ✅ |
 | QA automatik | `tests/smoke-demo.mjs` — **63/63 lulus** | ✅ |
 | Panduan penuh UAT | `docs/PHASE_C_IMPORT_AND_UAT.md` | ✅ |

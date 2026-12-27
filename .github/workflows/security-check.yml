@@ -99,7 +99,7 @@ jobs:
         run: |
           set -e
           MISSING=0
-          for f in js/supabase-client.js js/auth-guard.js js/admin-7alk.js js/white-label.js css/komib-theme.css; do
+          for f in js/supabase-client.js js/auth-guard.js js/admin-7alk.js js/white-label.js js/app-pwa.js css/komib-theme.css; do
             if ! grep -q "$f" index.html; then
               echo "::error::index.html tidak merujuk $f"
               MISSING=1
