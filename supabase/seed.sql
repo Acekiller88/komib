@@ -10,9 +10,8 @@
 -- office appointment or membership. Do not put real passwords, IC numbers,
 -- bank accounts, Auth IDs, or service-role keys in this file.
 --
--- The SKM registration number is unknown until an official record is supplied;
--- NULL is intentional. The UI displays “Belum Disahkan” rather than inventing
--- a registration number.
+-- Keep the approved placeholder until an official SKM record is supplied.
+-- The UI displays “Belum Disahkan” rather than treating it as a real number.
 -- ============================================================================
 
 INSERT INTO public.coop_tenants
@@ -20,7 +19,7 @@ INSERT INTO public.coop_tenants
 VALUES
   ('KOMIB',
    'Koperasi MIMOS Berhad',
-   NULL,
+   'SKM-XXXX-XX',
    '#13165C',
    '#00A389',
    'Koperasi untuk warga MIMOS — Saham, Yuran & Tadbir Urus 7-ALK.',
