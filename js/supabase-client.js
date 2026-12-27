@@ -1,0 +1,795 @@
+/* ==========================================================================
+   KOMIB — supabase-client.js  (teras: env, API bersepadu, helpers selamat)
+   --------------------------------------------------------------------------
+   - Env dibaca dari js/runtime-env.js (dijana scripts/build-config.mjs).
+     Jika fail/kunci tiada  ->  MOD DEMO (stor dalam pelayar, tiada pelayan).
+   - Mod LIVE menggunakan @supabase/supabase-js v2 dengan ANON KEY sahaja;
+     keselamatan dikuatkuasakan oleh RLS di Supabase (tiada service_role key).
+   - Semua render UI mesti melalui helper di bawah (tiada innerHTML data mentah)
+     supaya tiada ralat [object Object] dan tiada XSS.
+   ========================================================================== */
+(function () {
+  'use strict';
+  var KOMIB = (window.KOMIB = window.KOMIB || {});
+  if (KOMIB.coreReady) return; // elak muat berganda
+
+  /* ======================= 1. Helpers selamat ============================ */
+
+  function safeText(value, fallback) {
+    if (fallback === undefined) fallback = '';
+    if (value === null || value === undefined) return fallback;
+    if (typeof value === 'string') return value;
+    if (typeof value === 'number' || typeof value === 'boolean') return String(value);
+    if (value instanceof Error) return value.message;
+    try { return JSON.stringify(value); } catch (e) { return fallback; }
+  }
+
+  function safeNum(value, fallback) {
+    var n = Number(value);
+    return Number.isFinite(n) ? n : (fallback === undefined ? 0 : fallback);
+  }
+
+  function fmtMYR(value) {
+    return 'RM ' + safeNum(value, 0).toLocaleString('ms-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  function fmtDate(value) {
+    if (!value) return '—';
+    var d = new Date(value);
+    if (isNaN(d.getTime())) return safeText(value, '—');
+    return d.toLocaleDateString('ms-MY', { year: 'numeric', month: 'short', day: 'numeric' });
+  }
+
+  function fmtDateTime(value) {
+    if (!value) return '—';
+    var d = new Date(value);
+    if (isNaN(d.getTime())) return safeText(value, '—');
+    return d.toLocaleString('ms-MY', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+  }
+
+  /* Pembina DOM — textContent sahaja (anti-XSS & anti [object Object]). */
+  function el(tag, attrs, children) {
+    var node = document.createElement(tag);
+    if (attrs) {
+      Object.keys(attrs).forEach(function (k) {
+        var v = attrs[k];
+        if (v === null || v === undefined || v === false) return;
+        if (k === 'class') node.className = String(v);
+        else if (k === 'text') node.textContent = safeText(v);
+        else if (k === 'html') throw new Error('[KOMIB] innerHTML dilarang — guna children el()');
+        else if (k.indexOf('on') === 0 && typeof v === 'function') node.addEventListener(k.slice(2), v);
+        else node.setAttribute(k, String(v));
+      });
+    }
+    if (children) {
+      children.forEach(function (c) {
+        if (c === null || c === undefined || c === false) return;
+        node.append(c.nodeType ? c : document.createTextNode(safeText(c)));
+      });
+    }
+    return node;
+  }
+
+  function toast(message, type) {
+    var host = document.getElementById('toast-host');
+    if (!host) { host = el('div', { id: 'toast-host', class: 'toast-host', 'aria-live': 'polite' }); document.body.appendChild(host); }
+    var t = el('div', { class: 'toast toast-' + (type || 'info'), role: 'status', text: safeText(message) });
+    host.appendChild(t);
+    requestAnimationFrame(function () { t.classList.add('show'); });
+    setTimeout(function () { t.classList.remove('show'); setTimeout(function () { t.remove(); }, 300); }, 4500);
+  }
+
+  var STATUS_META = {
+    PENDING_REVIEW:   { label: 'Menunggu Semakan',        cls: 'badge-warn' },
+    ACTIVE:           { label: 'Aktif',                   cls: 'badge-ok' },
+    SUSPENDED:        { label: 'Digantung',               cls: 'badge-mute' },
+    REJECTED:         { label: 'Ditolak',                 cls: 'badge-err' },
+    PENDING_TREASURER:{ label: 'Menunggu Bendahari',      cls: 'badge-warn' },
+    VERIFIED:         { label: 'Disahkan',                cls: 'badge-ok' },
+    DRAFT:            { label: 'Draf',                    cls: 'badge-mute' },
+    BOARD_APPROVED:   { label: 'Diluluskan Lembaga',      cls: 'badge-info' },
+    AGM_ADOPTED:      { label: 'Diterima Pakai (AGM)',    cls: 'badge-ok' },
+    NEW:              { label: 'Baru',                    cls: 'badge-info' },
+    IN_REVIEW:        { label: 'Dalam Semakan',           cls: 'badge-warn' },
+    PROPOSAL_SENT:    { label: 'Cadangan Dihantar',       cls: 'badge-info' },
+    CLOSED:           { label: 'Ditutup',                 cls: 'badge-mute' }
+  };
+  function statusMeta(status) {
+    return STATUS_META[status] || { label: safeText(status, '—'), cls: 'badge-mute' };
+  }
+  function badge(status) {
+    var m = statusMeta(status);
+    return el('span', { class: 'badge ' + m.cls, text: m.label });
+  }
+
+  var ENTRY_LABELS = {
+    ENTRANCE_FEE: 'Yuran Masuk',
+    SHARE_CAPITAL: 'Modal Syer',
+    SUBSCRIPTION_FEE: 'Yuran Bulanan',
+    DIVIDEND_PAYOUT: 'Dividen'
+  };
+  var ROLE_LABELS = {
+    CHAIRMAN: 'Pengerusi',
+    DEPUTY_CHAIRMAN: 'Timbalan Pengerusi',
+    SECRETARY: 'Setiausaha',
+    TREASURER: 'Bendahari',
+    ALK_BUSINESS: 'ALK Perniagaan',
+    ALK_ICT: 'ALK ICT',
+    ALK_EDUCATION: 'ALK Pendidikan'
+  };
+
+  var ui = {
+    safeText: safeText, safeNum: safeNum, fmtMYR: fmtMYR, fmtDate: fmtDate, fmtDateTime: fmtDateTime,
+    el: el, toast: toast, statusMeta: statusMeta, badge: badge,
+    ENTRY_LABELS: ENTRY_LABELS, ROLE_LABELS: ROLE_LABELS
+  };
+  KOMIB.ui = ui;
+
+  /* ======================= 2. Env & klien Supabase ======================= */
+
+  var PLACEHOLDER_RE = /YOUR-|YOUR_|PLACEHOLDER|CHANGE_ME|CONTOH|EXAMPLE|XXXXXXXX/i;
+  function envValue(v) {
+    if (typeof v !== 'string') return null;
+    v = v.trim();
+    if (!v || PLACEHOLDER_RE.test(v)) return null;
+    return v;
+  }
+
+  var ENV = (typeof window.KOMIB_ENV === 'object' && window.KOMIB_ENV) || {};
+  var supabaseUrl = envValue(ENV.NEXT_PUBLIC_SUPABASE_URL);
+  var supabaseKey = envValue(ENV.NEXT_PUBLIC_SUPABASE_ANON_KEY);
+
+  function waitForSdk(timeoutMs) {
+    return new Promise(function (resolve) {
+      var t0 = Date.now();
+      (function poll() {
+        if (window.supabase && typeof window.supabase.createClient === 'function') return resolve(true);
+        if (Date.now() - t0 > timeoutMs) return resolve(false);
+        setTimeout(poll, 60);
+      })();
+    });
+  }
+
+  function injectSdkFallback() {
+    return new Promise(function (resolve) {
+      if (KOMIB._sdkFallback) return resolve();
+      KOMIB._sdkFallback = true;
+      var s = document.createElement('script');
+      s.src = 'https://unpkg.com/@supabase/supabase-js@2.121.0';
+      s.defer = true;
+      s.onload = function () { resolve(); };
+      s.onerror = function () { resolve(); };
+      document.head.appendChild(s);
+      setTimeout(resolve, 6000);
+    });
+  }
+
+  /* ======================= 3. Stor demo (localStorage) =================== */
+
+  var DEMO_DB_KEY = 'komib-demo-db-v1';
+  var DEMO_SESSION_KEY = 'komib-demo-session-v1';
+  var DEMO_PASSWORD = 'demo1234';
+
+  function demoSeed() {
+    var T = 'demo-tenant-uuid';
+    function M(id, no, name, dept, status, joined, authId) {
+      return { member_id: id, tenant_id: T, membership_no: no, full_name: name,
+        department_or_unit: dept, member_status: status, joined_date: joined || null,
+        auth_user_id: authId || null, created_at: (joined || '2024-01-15') + 'T09:00:00Z' };
+    }
+    function L(id, memberId, type, amount, ref, status, at) {
+      return { ledger_id: id, tenant_id: T, member_id: memberId, entry_type: type,
+        amount_myr: amount, receipt_ref: ref, receipt_storage_path: null,
+        verification_status: status, verified_by: null, recorded_at: at + 'T10:00:00Z' };
+    }
+    return {
+      tenant: {
+        tenant_id: T, tenant_code: 'KOMIB', coop_name: 'Koperasi MIMOS Berhad',
+        skm_reg_no: 'SKM-XXXX-XX', primary_hex: '#130f36', accent_hex: '#6d28d9',
+        tagline: 'Koperasi untuk warga MIMOS — Saham, Yuran & Tadbir Urus 7-ALK.', is_active: true
+      },
+      members: [
+        M('m-alk1', 'KMB-ALK-01', 'Ir. Dr. Nizar', 'Lembaga', 'ACTIVE', '2024-01-15', 'demo-user-chairman'),
+        M('m-alk2', 'KMB-ALK-02', 'Siti Sarah', 'Lembaga', 'ACTIVE', '2024-01-15'),
+        M('m-alk3', 'KMB-ALK-03', 'Saidatul Farah', 'Lembaga', 'ACTIVE', '2024-01-15', 'demo-user-secretary'),
+        M('m-alk4', 'KMB-ALK-04', 'Zalina', 'Lembaga', 'ACTIVE', '2024-01-15', 'demo-user-treasurer'),
+        M('m-alk5', 'KMB-ALK-05', "Mohd Abu Sa'id", 'Lembaga', 'ACTIVE', '2024-01-15'),
+        M('m-alk6', 'KMB-ALK-06', 'Suhairi', 'Lembaga', 'ACTIVE', '2024-01-15'),
+        M('m-alk7', 'KMB-ALK-07', 'Adilah', 'Lembaga', 'ACTIVE', '2024-01-15'),
+        M('m-0001', 'KMB-0001', 'Ahmad Faizal', 'Unit Teknologi', 'ACTIVE', '2024-03-01', 'demo-user-ahli'),
+        M('m-0002', 'KMB-0002', 'Nurul Aisyah', 'Unit Kewangan', 'ACTIVE', '2024-03-02'),
+        M('m-0003', 'KMB-0003', 'Lim Wei Jie', 'Unit Penyelidikan', 'PENDING_REVIEW'),
+        M('m-0004', 'KMB-0004', 'Siti Aminah', 'Unit Operasi', 'ACTIVE', '2024-04-10'),
+        M('m-0005', 'KMB-0005', 'Ravindran a/l Kumar', 'Unit Sumber Manusia', 'SUSPENDED', '2024-02-20')
+      ],
+      boardRoles: [
+        { user_id: 'demo-user-chairman', tenant_id: T, display_name: 'Ir. Dr. Nizar', board_role: 'CHAIRMAN', portfolio_title: 'Pengerusi' },
+        { user_id: 'demo-user-seat2', tenant_id: T, display_name: 'Siti Sarah', board_role: 'DEPUTY_CHAIRMAN', portfolio_title: 'Timbalan Pengerusi' },
+        { user_id: 'demo-user-secretary', tenant_id: T, display_name: 'Saidatul Farah', board_role: 'SECRETARY', portfolio_title: 'Setiausaha' },
+        { user_id: 'demo-user-treasurer', tenant_id: T, display_name: 'Zalina', board_role: 'TREASURER', portfolio_title: 'Bendahari' },
+        { user_id: 'demo-user-seat5', tenant_id: T, display_name: "Mohd Abu Sa'id", board_role: 'ALK_BUSINESS', portfolio_title: 'ALK Perniagaan & Kewangan' },
+        { user_id: 'demo-user-seat6', tenant_id: T, display_name: 'Suhairi', board_role: 'ALK_ICT', portfolio_title: 'ALK ICT & Digital' },
+        { user_id: 'demo-user-seat7', tenant_id: T, display_name: 'Adilah', board_role: 'ALK_EDUCATION', portfolio_title: 'ALK Pendidikan & Latihan' }
+      ],
+      ledger: [
+        L('l-1', 'm-0001', 'SHARE_CAPITAL', 200, 'RCP-KMB0001-SYER', 'PENDING_TREASURER', '2024-03-05'),
+        L('l-2', 'm-0001', 'ENTRANCE_FEE', 50, 'RCP-KMB0001-FEE', 'VERIFIED', '2024-03-05'),
+        L('l-3', 'm-0002', 'SHARE_CAPITAL', 200, 'RCP-KMB0002-SYER', 'PENDING_TREASURER', '2024-03-06'),
+        L('l-4', 'm-0003', 'SUBSCRIPTION_FEE', 30, 'RCP-KMB0003-SUB', 'PENDING_TREASURER', '2024-03-08'),
+        L('l-5', 'm-0004', 'DIVIDEND_PAYOUT', 15, 'RCP-KMB0004-DIV', 'VERIFIED', '2024-04-11')
+      ],
+      gallery: [
+        { gallery_id: 'g-1', tenant_id: T, title: 'Mesyuarat Agung Tahunan 2025', category: 'GOVERNANCE',
+          image_url: 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="800" height="450"><rect width="100%" height="100%" fill="%23130f36"/><text x="50%" y="50%" fill="%23ffffff" font-family="sans-serif" font-size="30" text-anchor="middle" dominant-baseline="middle">KOMIB AGM 2025</text></svg>',
+          caption: 'Sidang Mesyuarat Agung Tahunan KOMIB.', event_date: '2025-06-28', is_published: true },
+        { gallery_id: 'g-2', tenant_id: T, title: 'Bengkel Literasi Koperasi', category: 'TRAINING',
+          image_url: 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="800" height="450"><rect width="100%" height="100%" fill="%236d28d9"/><text x="50%" y="50%" fill="%23ffffff" font-family="sans-serif" font-size="30" text-anchor="middle" dominant-baseline="middle">KOMIB Training</text></svg>',
+          caption: 'Bengkel untuk ahli baharu.', event_date: '2025-03-12', is_published: true },
+        { gallery_id: 'g-3', tenant_id: T, title: 'Program Komuniti MIMOS', category: 'COMMUNITY',
+          image_url: 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="800" height="450"><rect width="100%" height="100%" fill="%23130f36"/><text x="50%" y="50%" fill="%23ffffff" font-family="sans-serif" font-size="30" text-anchor="middle" dominant-baseline="middle">KOMIB Community</text></svg>',
+          caption: 'Aktiviti khidmat komuniti.', event_date: '2025-08-19', is_published: true },
+        { gallery_id: 'g-4', tenant_id: T, title: 'Hari Keluarga KOMIB', category: 'EVENTS',
+          image_url: 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="800" height="450"><rect width="100%" height="100%" fill="%236d28d9"/><text x="50%" y="50%" fill="%23ffffff" font-family="sans-serif" font-size="30" text-anchor="middle" dominant-baseline="middle">KOMIB Family Day</text></svg>',
+          caption: 'Hari keluarga ahli KOMIB.', event_date: '2025-09-07', is_published: false }
+      ],
+      agm: [
+        { report_id: 'a-1', tenant_id: T, session_year: 2023, title: 'Laporan Tahunan AGM 2023',
+          summary: 'Laporan rasmi Mesyuarat Agung Tahunan 2023 yang telah diterima pakai.',
+          file_storage_path: null, approval_status: 'AGM_ADOPTED', published_at: '2024-02-01T09:00:00Z' },
+        { report_id: 'a-2', tenant_id: T, session_year: 2024, title: 'Laporan Tahunan AGM 2024',
+          summary: 'Draf laporan AGM 2024 untuk semakan lembaga.',
+          file_storage_path: null, approval_status: 'DRAFT', published_at: null },
+        { report_id: 'a-3', tenant_id: T, session_year: 2025, title: 'Laporan Tahunan AGM 2025',
+          summary: 'Laporan AGM 2025 telah diluluskan oleh lembaga.',
+          file_storage_path: null, approval_status: 'BOARD_APPROVED', published_at: null }
+      ],
+      inquiries: [
+        { inquiry_id: 'i-1', tenant_id: T, organization_name: 'Koperasi Maju Jaya', contact_person: 'Encik Rahman',
+          service_interest: 'White-Label Portal', notes: 'Tertarik dengan sistem portal ahli.', status: 'NEW', created_at: '2025-09-01T09:00:00Z' },
+        { inquiry_id: 'i-2', tenant_id: T, organization_name: 'Koperasi Sinar AB', contact_person: 'Puan Hafizah',
+          service_interest: 'Sistem Keahlian', notes: 'Perlu sistem pendaftaran ahli digital.', status: 'NEW', created_at: '2025-09-10T09:00:00Z' },
+        { inquiry_id: 'i-3', tenant_id: T, organization_name: 'Koperasi NRE', contact_person: 'Dr. Tan',
+          service_interest: 'Laporan AGM Digital', notes: 'Ingin automasi laporan AGM.', status: 'IN_REVIEW', created_at: '2025-09-18T09:00:00Z' }
+      ],
+      receiptFiles: {}
+    };
+  }
+
+  function demoLoad() {
+    try {
+      var raw = localStorage.getItem(DEMO_DB_KEY);
+      if (raw) { var parsed = JSON.parse(raw); if (parsed && parsed.tenant) return parsed; }
+    } catch (e) { /* stor rosak -> seed semula */ }
+    return demoSeed();
+  }
+  function demoSave() {
+    try { localStorage.setItem(DEMO_DB_KEY, JSON.stringify(demoDb)); } catch (e) { /* aba */ }
+  }
+  function demoGetSession() {
+    try {
+      var raw = localStorage.getItem(DEMO_SESSION_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) { return null; }
+  }
+  function demoSetSession(session) {
+    try {
+      if (session) localStorage.setItem(DEMO_SESSION_KEY, JSON.stringify(session));
+      else localStorage.removeItem(DEMO_SESSION_KEY);
+    } catch (e) { /* aba */ }
+    demoListeners.forEach(function (cb) { try { cb(session); } catch (e) { console.error(e); } });
+  }
+  var demoDb = demoLoad();
+  var demoListeners = [];
+
+  var DEMO_ACCOUNTS = {
+    'treasurer@komib.local': { userId: 'demo-user-treasurer', memberId: 'm-alk4', name: 'Zalina' },
+    'secretary@komib.local': { userId: 'demo-user-secretary', memberId: 'm-alk3', name: 'Saidatul Farah' },
+    'chairman@komib.local':  { userId: 'demo-user-chairman',  memberId: 'm-alk1', name: 'Ir. Dr. Nizar' },
+    'ahli@komib.local':      { userId: 'demo-user-ahli',      memberId: 'm-0001', name: 'Ahmad Faizal' }
+  };
+
+  function genMembershipNo() {
+    return 'KMB-' + Date.now().toString(36).toUpperCase().slice(-6);
+  }
+  function safeFileName(name) {
+    return safeText(name, 'resit').replace(/[^A-Za-z0-9._-]+/g, '-').slice(-80) || 'resit';
+  }
+
+  /* ======================= 4. API bersepadu ============================== */
+
+  var MAX_RECEIPT_BYTES = 5 * 1024 * 1024; // 5 MB (sepadan bucket komib-receipts)
+  var RECEIPT_MIMES = ['application/pdf', 'image/jpeg', 'image/png'];
+
+  function validateReceiptFile(file) {
+    if (!file) return 'Fail resit diperlukan (PDF / JPG / PNG).';
+    if (file.size > MAX_RECEIPT_BYTES) return 'Fail melebihi 5 MB — had bucket komib-receipts.';
+    var type = (file.type || '').toLowerCase();
+    var name = safeText(file.name).toLowerCase();
+    var okType = RECEIPT_MIMES.indexOf(type) !== -1;
+    var okExt = /\.(pdf|jpe?g|png)$/.test(name);
+    if (!okType && !okExt) return 'Format mesti PDF / JPG / PNG.';
+    return null;
+  }
+
+  /* ---------- Implementasi LIVE (Supabase) ---------- */
+  var live = {};
+  var clientRef = null; // ditetapkan semasa boot
+
+  live.getSession = function () { return clientRef.auth.getSession().then(function (r) { return r.data ? r.data.session : null; }); };
+
+  live.signIn = function (email, password) {
+    return clientRef.auth.signInWithPassword({ email: email, password: password }).then(function (r) {
+      if (r.error) throw r.error;
+      return r.data.session;
+    });
+  };
+
+  live.signUp = function (email, password, fullName, department) {
+    return clientRef.auth.signUp({ email: email, password: password,
+      options: { data: { full_name: fullName, department_or_unit: department || null } }
+    }).then(function (r) {
+      if (r.error) throw r.error;
+      var session = r.data ? r.data.session : null;
+      if (!session) return { needsEmailConfirm: true };
+      return live._insertMemberRow(session.user, fullName, department).then(function () {
+        return { needsEmailConfirm: false };
+      });
+    });
+  };
+
+  live._insertMemberRow = function (user, fullName, department) {
+    return live.getTenant().then(function (tenant) {
+      if (!tenant || !user) return null;
+      var meta = (user.user_metadata || {});
+      var row = {
+        tenant_id: tenant.tenant_id,
+        membership_no: genMembershipNo(),
+        full_name: safeText(fullName || meta.full_name, safeText(user.email, 'Ahli Baharu')),
+        department_or_unit: safeText(department || meta.department_or_unit) || null,
+        member_status: 'PENDING_REVIEW',
+        auth_user_id: user.id
+      };
+      return clientRef.from('coop_members').insert(row).then(function (r) {
+        if (r.error) console.warn('[KOMIB] Baris ahli gagal dicipta:', r.error.message);
+        return r.data;
+      });
+    });
+  };
+
+  /* Auto-provizyen profil pada log masuk pertama (cth. selepas sahkan emel). */
+  live.ensureProfile = function () {
+    return clientRef.auth.getUser().then(function (r) {
+      var user = r.data ? r.data.user : null;
+      if (!user) return null;
+      return clientRef.from('coop_members').select('*').eq('auth_user_id', user.id).maybeSingle().then(function (m) {
+        if (m.error) throw m.error;
+        if (m.data) return m.data;
+        return live._insertMemberRow(user, null, null).then(function (created) {
+          return created || null;
+        });
+      });
+    });
+  };
+
+  live.signOut = function () { return clientRef.auth.signOut().then(function (r) { if (r.error) throw r.error; return true; }); };
+
+  live.getTenant = function () {
+    return clientRef.from('coop_tenants').select('*').eq('is_active', true).limit(1).then(function (r) {
+      if (r.error) throw r.error;
+      return (r.data && r.data[0]) || null;
+    });
+  };
+
+  live.listGalleryAll = function () {
+    return clientRef.from('coop_gallery_items').select('*')
+      .order('event_date', { ascending: false }).then(function (r) { if (r.error) throw r.error; return r.data || []; });
+  };
+
+  live.listAgmPublic = function () {
+    return clientRef.from('coop_agm_reports').select('*')
+      .in('approval_status', ['BOARD_APPROVED', 'AGM_ADOPTED'])
+      .order('session_year', { ascending: false }).then(function (r) { if (r.error) throw r.error; return r.data || []; });
+  };
+
+  live.listAgmBoard = function () {
+    return clientRef.from('coop_agm_reports').select('*')
+      .order('session_year', { ascending: false }).then(function (r) { if (r.error) throw r.error; return r.data || []; });
+  };
+
+  live.createInquiry = function (payload) {
+    return live.getTenant().then(function (tenant) {
+      return clientRef.from('coop_service_inquiries').insert({
+        tenant_id: tenant ? tenant.tenant_id : null,
+        organization_name: payload.organization_name,
+        contact_person: payload.contact_person,
+        service_interest: payload.service_interest,
+        notes: payload.notes || null
+      }).then(function (r) { if (r.error) throw r.error; return r.data; });
+    });
+  };
+
+  live.getMyProfile = function (session) {
+    if (!session) return Promise.resolve(null);
+    return clientRef.from('coop_members').select('*').eq('auth_user_id', session.user.id).maybeSingle().then(function (r) {
+      if (r.error) throw r.error;
+      return r.data || null;
+    });
+  };
+
+  live.getMyLedger = function (profile) {
+    if (!profile) return Promise.resolve([]);
+    return clientRef.from('coop_financial_ledger').select('*').eq('member_id', profile.member_id)
+      .order('recorded_at', { ascending: false }).then(function (r) { if (r.error) throw r.error; return r.data || []; });
+  };
+
+  live.uploadReceipt = function (profile, entry, file) {
+    var err = validateReceiptFile(file);
+    if (err) return Promise.reject(new Error(err));
+    if (!profile) return Promise.reject(new Error('Profil ahli tidak dijumpai.'));
+    var path = 'receipts/' + profile.tenant_id + '/' + profile.member_id + '/' + Date.now() + '-' + safeFileName(file.name);
+    return clientRef.storage.from('komib-receipts').upload(path, file, {
+      contentType: file.type || 'application/octet-stream', cacheControl: '3600', upsert: false
+    }).then(function (r) {
+      if (r.error) throw r.error;
+      return clientRef.from('coop_financial_ledger').insert({
+        tenant_id: profile.tenant_id,
+        member_id: profile.member_id,
+        entry_type: entry.entry_type,
+        amount_myr: entry.amount_myr,
+        receipt_ref: entry.receipt_ref,
+        receipt_storage_path: path,
+        verification_status: 'PENDING_TREASURER'
+      }).then(function (r2) { if (r2.error) throw r2.error; return r2.data; });
+    });
+  };
+
+  live.getReceiptUrl = function (path) {
+    if (!path) return Promise.resolve(null);
+    return clientRef.storage.from('komib-receipts').createSignedUrl(path, 300).then(function (r) {
+      if (r.error) throw r.error;
+      return (r.data && (r.data.signedUrl || (r.data.data && r.data.data.signedUrl))) || null;
+    });
+  };
+
+  live.deleteMyLedgerRow = function (profile, ledgerId) {
+    // RLS ledger_member_delete_own: hanya baris PENDING_TREASURER milik sendiri.
+    return clientRef.from('coop_financial_ledger').delete().eq('ledger_id', ledgerId).eq('member_id', profile.member_id)
+      .eq('verification_status', 'PENDING_TREASURER').then(function (r) { if (r.error) throw r.error; return true; });
+  };
+
+  live.getMyBoardRole = function (session) {
+    if (!session) return Promise.resolve(null);
+    return clientRef.from('coop_board_roles').select('*').eq('user_id', session.user.id).maybeSingle().then(function (r) {
+      if (r.error) throw r.error;
+      return r.data || null;
+    });
+  };
+
+  live.listBoardRoles = function () {
+    return clientRef.from('coop_board_roles').select('*').then(function (r) { if (r.error) throw r.error; return r.data || []; });
+  };
+
+  live.listMembers = function () {
+    return clientRef.from('coop_members').select('*')
+      .order('created_at', { ascending: false }).then(function (r) { if (r.error) throw r.error; return r.data || []; });
+  };
+
+  live.updateMemberStatus = function (memberId, status, userId) {
+    var patch = { member_status: status, updated_at: new Date().toISOString() };
+    if (status === 'ACTIVE') patch.approved_by = userId || null;
+    return clientRef.from('coop_members').update(patch).eq('member_id', memberId).then(function (r) {
+      if (r.error) throw r.error; return true;
+    });
+  };
+
+  live.listLedger = function () {
+    return clientRef.from('coop_financial_ledger').select('*')
+      .order('recorded_at', { ascending: false }).then(function (r) { if (r.error) throw r.error; return r.data || []; });
+  };
+
+  live.setLedgerStatus = function (ledgerId, status, userId) {
+    return clientRef.from('coop_financial_ledger').update({
+      verification_status: status, verified_by: userId || null, updated_at: new Date().toISOString()
+    }).eq('ledger_id', ledgerId).then(function (r) { if (r.error) throw r.error; return true; });
+  };
+
+  live.setAgmStatus = function (reportId, status) {
+    var patch = { approval_status: status, updated_at: new Date().toISOString() };
+    if (status === 'AGM_ADOPTED') patch.published_at = new Date().toISOString();
+    return clientRef.from('coop_agm_reports').update(patch).eq('report_id', reportId)
+      .then(function (r) { if (r.error) throw r.error; return true; });
+  };
+
+  live.listInquiries = function () {
+    return clientRef.from('coop_service_inquiries').select('*')
+      .order('created_at', { ascending: false }).then(function (r) { if (r.error) throw r.error; return r.data || []; });
+  };
+
+  live.setInquiryStatus = function (inquiryId, status) {
+    return clientRef.from('coop_service_inquiries').update({ status: status, updated_at: new Date().toISOString() })
+      .eq('inquiry_id', inquiryId).then(function (r) { if (r.error) throw r.error; return true; });
+  };
+
+  live.getPublicAssetUrl = function (path) {
+    if (!path) return null;
+    var data = clientRef.storage.from('komib-public-assets').getPublicUrl(path);
+    return (data && data.data && data.data.publicUrl) || null;
+  };
+
+  live.onChange = function (cb) {
+    clientRef.auth.onAuthStateChange(function () { cb(null); });
+  };
+
+  /* ---------- Implementasi DEMO (cermin RLS dalam pelayar) ---------- */
+  var demo = {};
+
+  demo.getSession = function () { return Promise.resolve(demoGetSession()); };
+
+  demo.signIn = function (email, password) {
+    return new Promise(function (resolve, reject) {
+      setTimeout(function () {
+        var key = safeText(email).trim().toLowerCase();
+        var acct = DEMO_ACCOUNTS[key];
+        if (!acct) return reject(new Error('Akaun demo tidak wujud. Guna emel dalam senarai akaun ujian.'));
+        if (safeText(password) !== DEMO_PASSWORD) return reject(new Error('Kata laluan demo salah (demo1234).'));
+        var session = { user: { id: acct.userId, email: key, user_metadata: { full_name: acct.name } }, demo: true };
+        demoSetSession(session);
+        resolve(session);
+      }, 250);
+    });
+  };
+
+  demo.signUp = function (email, password, fullName, department) {
+    return new Promise(function (resolve, reject) {
+      setTimeout(function () {
+        var key = safeText(email).trim().toLowerCase();
+        if (!key || key.indexOf('@') === -1) return reject(new Error('Emel tidak sah.'));
+        if (safeText(password).length < 8) return reject(new Error('Kata laluan mesti sekurang-kurangnya 8 aksara.'));
+        if (DEMO_ACCOUNTS[key]) return reject(new Error('Emel sudah berdaftar.'));
+        var userId = 'demo-user-' + Date.now().toString(36);
+        DEMO_ACCOUNTS[key] = { userId: userId, memberId: null, name: safeText(fullName, 'Ahli Baharu') };
+        demoDb.members.push({
+          member_id: 'm-' + Date.now().toString(36), tenant_id: demoDb.tenant.tenant_id,
+          membership_no: genMembershipNo(), full_name: safeText(fullName, 'Ahli Baharu'),
+          department_or_unit: safeText(department) || null, member_status: 'PENDING_REVIEW',
+          joined_date: null, auth_user_id: userId, created_at: new Date().toISOString()
+        });
+        demoSave();
+        var session = { user: { id: userId, email: key, user_metadata: { full_name: fullName } }, demo: true };
+        demoSetSession(session);
+        resolve({ needsEmailConfirm: false });
+      }, 250);
+    });
+  };
+
+  demo.ensureProfile = function () {
+    var session = demoGetSession();
+    if (!session) return Promise.resolve(null);
+    var found = demoDb.members.filter(function (m) { return m.auth_user_id === session.user.id; })[0];
+    return Promise.resolve(found || null);
+  };
+
+  demo.signOut = function () { demoSetSession(null); return Promise.resolve(true); };
+
+  demo.getTenant = function () { return Promise.resolve(demoDb.tenant); };
+
+  demo.listGalleryAll = function () { return Promise.resolve(demoDb.gallery.slice()); };
+
+  demo.listAgmPublic = function () {
+    return Promise.resolve(demoDb.agm.filter(function (a) {
+      return a.approval_status === 'BOARD_APPROVED' || a.approval_status === 'AGM_ADOPTED';
+    }));
+  };
+  demo.listAgmBoard = function () { return Promise.resolve(demoDb.agm.slice()); };
+
+  demo.createInquiry = function (payload) {
+    demoDb.inquiries.unshift({
+      inquiry_id: 'i-' + Date.now().toString(36), tenant_id: demoDb.tenant.tenant_id,
+      organization_name: payload.organization_name, contact_person: payload.contact_person,
+      service_interest: payload.service_interest, notes: payload.notes || null,
+      status: 'NEW', created_at: new Date().toISOString()
+    });
+    demoSave();
+    return Promise.resolve(true);
+  };
+
+  demo.getMyProfile = function () { return demo.ensureProfile(); };
+
+  demo.getMyLedger = function (profile) {
+    if (!profile) return Promise.resolve([]);
+    return Promise.resolve(demoDb.ledger.filter(function (l) { return l.member_id === profile.member_id; })
+      .sort(function (a, b) { return b.recorded_at.localeCompare(a.recorded_at); }));
+  };
+
+  demo.uploadReceipt = function (profile, entry, file) {
+    return new Promise(function (resolve, reject) {
+      setTimeout(function () {
+        var err = validateReceiptFile(file);
+        if (err) return reject(new Error(err));
+        if (!profile) return reject(new Error('Profil ahli tidak dijumpai.'));
+        var path = 'receipts/' + profile.tenant_id + '/' + profile.member_id + '/' + Date.now() + '-' + safeFileName(file.name);
+        demoDb.receiptFiles[path] = { name: file.name, size: file.size, type: file.type || 'application/octet-stream' };
+        demoDb.ledger.unshift({
+          ledger_id: 'l-' + Date.now().toString(36), tenant_id: profile.tenant_id, member_id: profile.member_id,
+          entry_type: entry.entry_type, amount_myr: entry.amount_myr, receipt_ref: entry.receipt_ref,
+          receipt_storage_path: path, verification_status: 'PENDING_TREASURER',
+          verified_by: null, recorded_at: new Date().toISOString()
+        });
+        demoSave();
+        resolve(true);
+      }, 350);
+    });
+  };
+
+  demo.getReceiptUrl = function (path) {
+    var meta = path && demoDb.receiptFiles[path];
+    return Promise.resolve(meta ? meta.name : null); // demo: pulangkan nama fail sahaja
+  };
+
+  demo.deleteMyLedgerRow = function (profile, ledgerId) {
+    var idx = -1;
+    demoDb.ledger.forEach(function (l, i) {
+      if (l.ledger_id === ledgerId && l.member_id === profile.member_id && l.verification_status === 'PENDING_TREASURER') idx = i;
+    });
+    if (idx === -1) return Promise.reject(new Error('Baris tidak dijumpai / bukan status menunggu.'));
+    demoDb.ledger.splice(idx, 1);
+    demoSave();
+    return Promise.resolve(true);
+  };
+
+  demo.getMyBoardRole = function () {
+    var session = demoGetSession();
+    if (!session) return Promise.resolve(null);
+    var role = demoDb.boardRoles.filter(function (r) { return r.user_id === session.user.id; })[0];
+    return Promise.resolve(role || null);
+  };
+
+  demo.listBoardRoles = function () { return Promise.resolve(demoDb.boardRoles.slice()); };
+
+  demo.listMembers = function () {
+    return Promise.resolve(demoDb.members.slice().sort(function (a, b) { return b.created_at.localeCompare(a.created_at); }));
+  };
+
+  demo.updateMemberStatus = function (memberId, status) {
+    var m = demoDb.members.filter(function (x) { return x.member_id === memberId; })[0];
+    if (!m) return Promise.reject(new Error('Ahli tidak dijumpai.'));
+    m.member_status = status;
+    demoSave();
+    return Promise.resolve(true);
+  };
+
+  demo.listLedger = function () {
+    return Promise.resolve(demoDb.ledger.slice()
+      .sort(function (a, b) { return b.recorded_at.localeCompare(a.recorded_at); }));
+  };
+
+  demo.setLedgerStatus = function (ledgerId, status) {
+    var l = demoDb.ledger.filter(function (x) { return x.ledger_id === ledgerId; })[0];
+    if (!l) return Promise.reject(new Error('Baris lejar tidak dijumpai.'));
+    l.verification_status = status;
+    demoSave();
+    return Promise.resolve(true);
+  };
+
+  demo.setAgmStatus = function (reportId, status) {
+    var a = demoDb.agm.filter(function (x) { return x.report_id === reportId; })[0];
+    if (!a) return Promise.reject(new Error('Laporan AGM tidak dijumpai.'));
+    a.approval_status = status;
+    if (status === 'AGM_ADOPTED') a.published_at = new Date().toISOString();
+    demoSave();
+    return Promise.resolve(true);
+  };
+
+  demo.listInquiries = function () { return Promise.resolve(demoDb.inquiries.slice()); };
+
+  demo.setInquiryStatus = function (inquiryId, status) {
+    var i = demoDb.inquiries.filter(function (x) { return x.inquiry_id === inquiryId; })[0];
+    if (!i) return Promise.reject(new Error('Pertanyaan tidak dijumpai.'));
+    i.status = status;
+    demoSave();
+    return Promise.resolve(true);
+  };
+
+  demo.getPublicAssetUrl = function () { return null; };
+
+  demo.onChange = function (cb) { demoListeners.push(cb); };
+
+  /* ---------- CSV (eksport lejar — Bendahari) ---------- */
+
+  function csvEscape(value) {
+    var s = safeText(value);
+    return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  }
+
+  function buildLedgerCsv(rows, membersById) {
+    var head = ['No Ahli', 'Nama Ahli', 'Jenis Entri', 'Jumlah (RM)', 'No Resit', 'Status Pengesahan', 'Tarikh Rekod', 'Lulus?'];
+    var lines = rows.map(function (r) {
+      var m = membersById[r.member_id] || {};
+      return [
+        m.membership_no || '—', m.full_name || '—',
+        ENTRY_LABELS[r.entry_type] || safeText(r.entry_type),
+        safeNum(r.amount_myr, 0).toFixed(2),
+        r.receipt_ref || '—',
+        statusMeta(r.verification_status).label,
+        fmtDate(r.recorded_at),
+        r.verification_status === 'VERIFIED' ? 'YA' : 'TIDAK'
+      ].map(csvEscape).join(',');
+    });
+    return '\uFEFF' + [head.map(csvEscape).join(',')].concat(lines).join('\r\n');
+  }
+
+  function downloadCsv(filename, content) {
+    var blob = new Blob([content], { type: 'text/csv;charset=utf-8' });
+    var a = el('a', { href: URL.createObjectURL(blob), download: filename });
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1500);
+  }
+
+  /* ======================= 5. Boot ======================================= */
+
+  KOMIB.coreReady = (function boot() {
+    var chain = Promise.resolve();
+    if (!window.supabase && (supabaseUrl && supabaseKey)) {
+      // Mod LIVE diminta tetapi SDK CDN belum sampai — cuba CDN sandaran.
+      chain = waitForSdk(2200).then(function (ok) { return ok ? null : injectSdkFallback(); })
+        .then(function () { return waitForSdk(4000); });
+    } else {
+      chain = waitForSdk(1200);
+    }
+    return chain.then(function () {
+      var canLive = Boolean(supabaseUrl && supabaseKey &&
+        window.supabase && typeof window.supabase.createClient === 'function');
+      if (canLive) {
+        try {
+          clientRef = window.supabase.createClient(supabaseUrl, supabaseKey, {
+            auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+          });
+        } catch (err) {
+          console.error('[KOMIB] createClient gagal:', err);
+          clientRef = null;
+        }
+      }
+      KOMIB.mode = clientRef ? 'live' : 'demo';
+      KOMIB.client = clientRef;
+      KOMIB.envConfigured = Boolean(supabaseUrl && supabaseKey);
+
+      var impl = clientRef ? live : demo;
+      KOMIB.api = {
+        mode: KOMIB.mode,
+        getSession: impl.getSession,
+        signIn: impl.signIn,
+        signUp: impl.signUp,
+        ensureProfile: impl.ensureProfile,
+        signOut: impl.signOut,
+        getTenant: impl.getTenant,
+        listGalleryAll: impl.listGalleryAll,
+        listAgmPublic: impl.listAgmPublic,
+        listAgmBoard: impl.listAgmBoard,
+        createInquiry: impl.createInquiry,
+        getMyProfile: impl.getMyProfile,
+        getMyLedger: impl.getMyLedger,
+        uploadReceipt: impl.uploadReceipt,
+        getReceiptUrl: impl.getReceiptUrl,
+        deleteMyLedgerRow: impl.deleteMyLedgerRow,
+        getMyBoardRole: impl.getMyBoardRole,
+        listBoardRoles: impl.listBoardRoles,
+        listMembers: impl.listMembers,
+        updateMemberStatus: impl.updateMemberStatus,
+        listLedger: impl.listLedger,
+        setLedgerStatus: impl.setLedgerStatus,
+        setAgmStatus: impl.setAgmStatus,
+        listInquiries: impl.listInquiries,
+        setInquiryStatus: impl.setInquiryStatus,
+        getPublicAssetUrl: impl.getPublicAssetUrl,
+        onChange: impl.onChange,
+        buildLedgerCsv: buildLedgerCsv,
+        downloadCsv: downloadCsv,
+        validateReceiptFile: validateReceiptFile
+      };
+      console.info('[KOMIB] Mod sambungan: ' + KOMIB.mode.toUpperCase());
+      return true;
+    });
+  })();
+})();

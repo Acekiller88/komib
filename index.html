@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KOMIB — Portal Koperasi MIMOS Berhad & Sistem 7-ALK</title>
+  <meta name="description" content="Portal rasmi Koperasi MIMOS Berhad (KOMIB): keahlian, lejar syer, galeri, laporan AGM dan konsol admin 7-ALK. White-label multi-tenant, dikuasakan Supabase." />
+  <link rel="stylesheet" href="css/komib-theme.css" />
+  <!-- Supabase JS v2 (versi pin tepat; CDN sandaran dimuatkan oleh supabase-client.js) -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0" defer></script>
+  <!-- runtime-env.js dijana oleh `node scripts/build-config.mjs` (Vercel build menjalankannya).
+       Jika tiada, aplikasi berjalan dalam Mod Demo. -->
+  <script src="js/runtime-env.js" defer></script>
+  <script src="js/supabase-client.js" defer></script>
+  <script src="js/white-label.js" defer></script>
+  <script src="js/auth-guard.js" defer></script>
+  <script src="js/admin-7alk.js" defer></script>
+</head>
+<body data-active-view="public">
+
+  <div id="mode-banner" class="banner banner-demo" hidden></div>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="#home">
+        <span class="brand-mark">KB</span>
+        <span class="brand-text">
+          <strong id="brand-name">Koperasi MIMOS Berhad</strong>
+          <small id="brand-tagline">KOMIB</small>
+        </span>
+      </a>
+      <nav class="nav" aria-label="Navigasi utama">
+        <a href="#home">Utama</a>
+        <a href="#services">Perkhidmatan</a>
+        <a href="#register">Keahlian</a>
+        <a href="#gallery">Galeri</a>
+        <a href="#agm">AGM</a>
+        <a href="#login">Log Masuk</a>
+      </nav>
+      <div class="theme-switcher" id="theme-switcher" role="group" aria-label="Tema white-label">
+        <span class="ts-label">TEMA</span>
+        <button class="theme-dot" type="button" data-theme-option="indigo" data-dot="indigo" aria-pressed="true" title="Indigo (KOMIB)"></button>
+        <button class="theme-dot" type="button" data-theme-option="emerald" data-dot="emerald" aria-pressed="false" title="Emerald"></button>
+        <button class="theme-dot" type="button" data-theme-option="royal" data-dot="royal" aria-pressed="false" title="Royal Blue"></button>
+      </div>
+      <div id="nav-auth" class="nav-auth"></div>
+    </div>
+  </header>
+
+  <main id="app">
+
+    <!-- ==================== VIEW: AWAM (tanpa log masuk) ==================== -->
+    <section id="view-public" class="view">
+
+      <section class="hero" id="home">
+        <div class="container">
+          <h1>Koperasi MIMOS Berhad<br />(KOMIB)</h1>
+          <p class="tagline" id="hero-tagline">Koperasi untuk warga MIMOS — Saham, Yuran &amp; Tadbir Urus 7-ALK.</p>
+          <div class="hero-chips">
+            <span class="hero-chip">Reg. SKM: [Belum Disahkan]</span>
+            <span class="hero-chip">7-ALK Tadbir Urus</span>
+            <span class="hero-chip">Lejar Syer Digital</span>
+            <span class="hero-chip">White-Label Multi-Tenant</span>
+          </div>
+          <div class="hero-actions">
+            <a class="btn btn-primary btn-tactile" href="#register">Daftar Ahli</a>
+            <a class="btn btn-ghost btn-tactile" href="#services">Pertanyaan Perkhidmatan</a>
+          </div>
+        </div>
+      </section>
+
+      <!-- Perkhidmatan + pertanyaan -->
+      <section id="services" class="section container">
+        <div class="section-head">
+          <h2>Perkhidmatan Koperasi</h2>
+          <p class="section-sub">Produk kewangan &amp; pendidikan untuk ahli, serta penanda aras white-label untuk koperasi lain.</p>
+        </div>
+        <div class="grid-cards" id="services-grid">
+          <article class="card card-elevate">
+            <div class="icon-badge">💰</div>
+            <h3>Modal Syer</h3>
+            <p class="small muted">Syer RM200.00 / unit — teras penyertaan ahli. Resit disahkan oleh Bendahari.</p>
+          </article>
+          <article class="card card-elevate">
+            <div class="icon-badge">🧾</div>
+            <h3>Yuran Masuk &amp; Bulanan</h3>
+            <p class="small muted">Yuran masuk RM50.00; yuran bulanan RM30.00 — direkod dalam lejar peribadi.</p>
+          </article>
+          <article class="card card-elevate">
+            <div class="icon-badge">📈</div>
+            <h3>Dividen Tahunan</h3>
+            <p class="small muted">Dividen diisytiharkan pada AGM dan direkodkan oleh Bendahari.</p>
+          </article>
+          <article class="card card-elevate">
+            <div class="icon-badge">🎓</div>
+            <h3>Pendidikan Koperasi</h3>
+            <p class="small muted">Bengkel literasi koperasi &amp; latihan tadbir urus untuk ahli.</p>
+          </article>
+        </div>
+
+        <div class="card card-elevate" style="margin-top:26px">
+          <h3>Borang Pertanyaan Perkhidmatan (White-Label)</h3>
+          <p class="small muted">Organisasi berminat meniru sistem ini — hantar pertanyaan; tiada log masuk diperlukan.</p>
+          <form id="inquiry-form" novalidate>
+            <div class="form-grid">
+              <div class="field">
+                <label class="label" for="inquiry-org">Nama Organisasi *</label>
+                <input class="input" id="inquiry-org" name="organization_name" type="text" required maxlength="120" placeholder="cth. Koperasi XYZ Berhad" />
+              </div>
+              <div class="field">
+                <label class="label" for="inquiry-person">Orang Hubungan *</label>
+                <input class="input" id="inquiry-person" name="contact_person" type="text" required maxlength="120" placeholder="Nama penuh" />
+              </div>
+              <div class="field">
+                <label class="label" for="inquiry-interest">Perkhidmatan Diminati *</label>
+                <select class="input" id="inquiry-interest" name="service_interest" required>
+                  <option value="White-Label Portal">White-Label Portal</option>
+                  <option value="Sistem Keahlian">Sistem Keahlian</option>
+                  <option value="Lejar Kewangan & Resit">Lejar Kewangan &amp; Resit</option>
+                  <option value="Laporan AGM Digital">Laporan AGM Digital</option>
+                </select>
+              </div>
+              <div class="field full">
+                <label class="label" for="inquiry-notes">Nota</label>
+                <textarea class="input" id="inquiry-notes" name="notes" maxlength="500" placeholder="Ceritakan keperluan anda…"></textarea>
+              </div>
+              <div class="field full">
+                <button class="btn btn-primary btn-tactile" type="submit">Hantar Pertanyaan</button>
+              </div>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- Pendaftaran ahli -->
+      <section id="register" class="section container">
+        <div class="section-head">
+          <h2>Pendaftaran Ahli</h2>
+          <p class="section-sub">Permohonan anda akan berstatus <strong>Menunggu Semakan</strong> sehingga disahkan oleh Setiausaha 7-ALK.</p>
+        </div>
+        <div class="card card-elevate" style="max-width:640px">
+          <form id="register-form" novalidate>
+            <div class="form-grid">
+              <div class="field full">
+                <label class="label" for="reg-name">Nama Penuh *</label>
+                <input class="input" id="reg-name" name="full_name" type="text" required maxlength="120" autocomplete="name" placeholder="Nama penuh" />
+              </div>
+              <div class="field full">
+                <label class="label" for="reg-dept">Unit / Jabatan</label>
+                <input class="input" id="reg-dept" name="department_or_unit" type="text" maxlength="120" autocomplete="organization" placeholder="cth. Unit Teknologi" />
+              </div>
+              <div class="field">
+                <label class="label" for="reg-email">Emel *</label>
+                <input class="input" id="reg-email" name="email" type="email" required autocomplete="email" placeholder="nama@contoh.gov.my" />
+              </div>
+              <div class="field">
+                <label class="label" for="reg-password">Kata Laluan *</label>
+                <input class="input" id="reg-password" name="password" type="password" required minlength="8" autocomplete="new-password" placeholder="Min. 8 aksara" />
+              </div>
+              <div class="field full">
+                <button class="btn btn-primary btn-tactile" type="submit">Hantar Permohonan</button>
+              </div>
+            </div>
+            <p class="form-note" style="margin-top:14px">🔒 Privasi: kami <strong>tidak meminta</strong> No. Kad Pengenalan, nombor akaun bank atau sebarang maklumat PII sensitif dalam borang ini. Kata laluan anda diuruskan oleh Supabase Auth.</p>
+          </form>
+        </div>
+      </section>
+
+      <!-- Galeri -->
+      <section id="gallery" class="section container">
+        <div class="section-head">
+          <h2>Galeri Aktiviti</h2>
+          <p class="section-sub">Imej dari bucket awam <span class="mono">komib-public-assets</span>.</p>
+        </div>
+        <div class="grid-cards" id="gallery-grid">
+          <div class="empty-state">Memuatkan galeri…</div>
+        </div>
+      </section>
+
+      <!-- AGM -->
+      <section id="agm" class="section container">
+        <div class="section-head">
+          <h2>Laporan Mesyuarat Agung Tahunan (AGM)</h2>
+          <p class="section-sub">Laporan yang diluluskan lembaga &amp; diterima pakai dalam AGM.</p>
+        </div>
+        <div class="agm-list" id="agm-list">
+          <div class="empty-state">Memuatkan laporan…</div>
+        </div>
+      </section>
+
+      <!-- Log masuk 3-tingkat -->
+      <section id="login" class="section container">
+        <div class="section-head">
+          <h2>Log Masuk</h2>
+          <p class="section-sub">Satu pintu untuk 3 peringkat: <strong>Ahli Koperasi</strong> (portal peribadi) dan <strong>7-ALK</strong> (konsol admin). Pelawat awam tidak perlu log masuk.</p>
+        </div>
+        <div class="card card-elevate login-card" style="max-width:520px">
+          <form id="login-form" novalidate>
+            <div class="field" style="margin-bottom:12px">
+              <label class="label" for="login-email">Emel</label>
+              <input class="input" id="login-email" type="email" required autocomplete="username" placeholder="nama@contoh.gov.my" />
+            </div>
+            <div class="field" style="margin-bottom:16px">
+              <label class="label" for="login-password">Kata Laluan</label>
+              <input class="input" id="login-password" type="password" required autocomplete="current-password" placeholder="••••••••" />
+            </div>
+            <button class="btn btn-primary btn-tactile btn-block" type="submit">Log Masuk</button>
+          </form>
+          <div id="login-demo-hint" hidden></div>
+        </div>
+      </section>
+    </section>
+
+    <!-- ==================== VIEW: AHLI KOPERASI ==================== -->
+    <section id="view-member" class="view" hidden>
+      <div class="container section">
+        <div class="card banner-demo" id="member-pending-banner" style="margin-bottom:18px">
+          ⏳ Permohonan keahlian anda sedang <strong>Menunggu Semakan</strong> oleh Setiausaha 7-ALK.
+          Anda boleh memuat naik resit syer/yuran semasa menunggu.
+        </div>
+
+        <div class="member-grid">
+          <div>
+            <div class="card card-elevate" id="member-profile"></div>
+            <div class="card card-elevate" style="margin-top:18px">
+              <h3>Muat Naik Resit</h3>
+              <p class="small muted">Resit syer/yuran ke bucket peribadi <span class="mono">komib-receipts</span> (PDF/JPG/PNG, maks 5 MB). Bendahari akan mengesahkan.</p>
+              <form id="receipt-form" novalidate>
+                <div class="field" style="margin-bottom:10px">
+                  <label class="label" for="receipt-type">Jenis Entri *</label>
+                  <select class="input" id="receipt-type" required>
+                    <option value="SHARE_CAPITAL">Modal Syer</option>
+                    <option value="ENTRANCE_FEE">Yuran Masuk</option>
+                    <option value="SUBSCRIPTION_FEE">Yuran Bulanan</option>
+                  </select>
+                </div>
+                <div class="field" style="margin-bottom:10px">
+                  <label class="label" for="receipt-amount">Jumlah (RM) *</label>
+                  <input class="input" id="receipt-amount" type="number" min="0.01" step="0.01" required placeholder="200.00" />
+                </div>
+                <div class="field" style="margin-bottom:10px">
+                  <label class="label" for="receipt-ref">No. Rujukan Resit *</label>
+                  <input class="input" id="receipt-ref" type="text" required maxlength="60" placeholder="cth. RCP-2025-0001" />
+                </div>
+                <div class="field" style="margin-bottom:14px">
+                  <label class="label" for="receipt-file">Fail Resit (PDF/JPG/PNG ≤ 5 MB) *</label>
+                  <input class="input" id="receipt-file" type="file" accept="application/pdf,image/jpeg,image/png" required />
+                </div>
+                <button class="btn btn-primary btn-tactile btn-block" type="submit">Muat Naik Resit</button>
+              </form>
+            </div>
+          </div>
+
+          <div>
+            <h3>Lejar Syer Peribadi</h3>
+            <div class="table-wrap">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th>Jenis</th><th>Jumlah</th><th>No. Resit</th><th>Status</th><th>Tarikh</th><th>Tindakan</th>
+                  </tr>
+                </thead>
+                <tbody id="member-ledger-body">
+                  <tr><td colspan="6" class="muted">Memuatkan…</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="hint" style="margin-top:10px">🔒 Lejar ini hanya boleh dilihat oleh anda dan 7-ALK (polisi RLS <span class="mono">ledger_member_read_own</span>). Resit yang masih menunggu boleh ditarik balik.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW: KONSOL ADMIN 7-ALK ==================== -->
+    <section id="view-admin" class="view" hidden>
+      <div class="container section">
+        <div class="card" id="admin-identity" style="margin-bottom:18px"></div>
+
+        <div id="admin-forbidden" class="card forbidden" hidden>
+          <h2>403 — Akses Konsol Ditolak</h2>
+          <p>Akaun anda bukan ahli 7-ALK (tiada baris dalam <span class="mono">coop_board_roles</span>).
+          Hubungi Setiausaha untuk pemetaan peranan, atau log keluar dan gunakan portal ahli.</p>
+        </div>
+
+        <div id="admin-console">
+          <div class="tabs" id="admin-tabs" role="tablist">
+            <button class="tab-btn active" type="button" data-tab="ringkasan">Ringkasan</button>
+            <button class="tab-btn" type="button" data-tab="ahli">Ahli</button>
+            <button class="tab-btn" type="button" data-tab="lejar">Lejar &amp; Resit</button>
+            <button class="tab-btn" type="button" data-tab="agm">Laporan AGM</button>
+            <button class="tab-btn" type="button" data-tab="galeri">Galeri</button>
+            <button class="tab-btn" type="button" data-tab="pertanyaan">Pertanyaan</button>
+          </div>
+
+          <!-- Ringkasan -->
+          <div class="tab-panel" id="tab-ringkasan">
+            <div id="admin-summary"></div>
+            <div class="card" style="margin-top:6px">
+              <h3>Matriks Kuasa Anda (RBAC)</h3>
+              <ul class="power-list" id="power-list"></ul>
+              <p class="hint" style="margin-top:12px">Penguatkuasaan sebenar ialah RLS di Supabase — butang UI hanyalah lapisan pertama.</p>
+            </div>
+          </div>
+
+          <!-- Ahli -->
+          <div class="tab-panel" id="tab-ahli" hidden>
+            <div class="banner banner-demo" id="members-note" style="margin-bottom:14px">
+              Pengesahan ahli (PENDING_REVIEW → ACTIVE) hanya untuk peranan <strong>SECRETARY (Setiausaha)</strong>.
+            </div>
+            <div class="table-wrap">
+              <table class="table">
+                <thead>
+                  <tr><th>No. Ahli</th><th>Nama</th><th>Status</th><th>Tarikh Masuk</th><th>Didaftar</th><th>Tindakan</th></tr>
+                </thead>
+                <tbody id="members-body"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Lejar -->
+          <div class="tab-panel" id="tab-lejar" hidden>
+            <div class="filter-row">
+              <label class="label" for="ledger-filter">Penapis Status</label>
+              <select class="input" id="ledger-filter">
+                <option value="ALL">Semua</option>
+                <option value="PENDING_TREASURER">Menunggu Bendahari</option>
+                <option value="VERIFIED">Disahkan</option>
+                <option value="REJECTED">Ditolak</option>
+              </select>
+              <span id="ledger-chips" style="display:flex;gap:8px;flex-wrap:wrap"></span>
+              <span style="margin-left:auto">
+                <button class="btn btn-primary btn-sm btn-tactile" id="btn-export-csv" type="button" hidden>Eksport CSV (Bendahari)</button>
+              </span>
+            </div>
+            <div class="table-wrap">
+              <table class="table">
+                <thead>
+                  <tr><th>No. Ahli</th><th>Nama</th><th>Jenis</th><th>Jumlah</th><th>No. Resit</th><th>Status</th><th>Tindakan</th></tr>
+                </thead>
+                <tbody id="ledger-body"></tbody>
+              </table>
+            </div>
+            <p class="hint" style="margin-top:10px">Kelulusan resit (PENDING_TREASURER → VERIFIED / REJECTED) hanya untuk peranan <strong>TREASURER (Bendahari)</strong> — polisi RLS <span class="mono">ledger_treasurer_verify</span>.</p>
+          </div>
+
+          <!-- AGM -->
+          <div class="tab-panel" id="tab-agm" hidden>
+            <div class="table-wrap">
+              <table class="table">
+                <thead>
+                  <tr><th>Sesi</th><th>Laporan</th><th>Status</th><th>Diterbitkan</th><th>Tindakan</th></tr>
+                </thead>
+                <tbody id="agm-body"></tbody>
+              </table>
+            </div>
+            <p class="hint" style="margin-top:10px">"Lulus Lembaga" untuk semua 7-ALK; penerbitan <span class="mono">AGM_ADOPTED</span> hanya untuk <strong>SECRETARY</strong> — polisi RLS <span class="mono">agm_secretary_publish</span>.</p>
+          </div>
+
+          <!-- Galeri -->
+          <div class="tab-panel" id="tab-galeri" hidden>
+            <div class="grid-cards" id="gallery-admin"></div>
+            <p class="hint" style="margin-top:12px">Muat naik imej ke bucket awam <span class="mono">komib-public-assets</span> di bawah laluan <span class="mono">assets/{tenant_id}/</span> (Supabase Studio / Console 7-ALK).</p>
+          </div>
+
+          <!-- Pertanyaan -->
+          <div class="tab-panel" id="tab-pertanyaan" hidden>
+            <div class="table-wrap">
+              <table class="table">
+                <thead>
+                  <tr><th>Organisasi</th><th>Perkhidmatan</th><th>Nota</th><th>Diterima</th><th>Status</th></tr>
+                </thead>
+                <tbody id="inquiries-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <strong id="footer-brand">Koperasi MIMOS Berhad (KOMIB)</strong>
+        <div class="small">Reg. SKM: [Belum Disahkan] · Entiti berasingan daripada MIMOS Academy Sdn. Bhd.</div>
+      </div>
+      <div class="small">
+        Portal &amp; Pengurusan 7-ALK · White-Label Cooperative SaaS · Dikuasakan oleh
+        <a href="https://supabase.com" target="_blank" rel="noopener">Supabase</a>
+      </div>
+    </div>
+  </footer>
+
+  <noscript>
+    <div style="padding:16px;text-align:center">Aplikasi ini memerlukan JavaScript untuk berfungsi.</div>
+  </noscript>
+  <div id="toast-host" class="toast-host" aria-live="polite"></div>
+</body>
+</html>
