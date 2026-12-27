@@ -267,6 +267,22 @@
     }
   }
 
+  /* Fail bucket AWAM (komib-public-assets) — cth. PDF laporan AGM. */
+  function viewPublicAsset(path) {
+    try {
+      var url = KOMIB.api.getPublicAssetUrl(path);
+      if (url) {
+        window.open(url, '_blank', 'noopener');
+      } else if (KOMIB.mode === 'demo') {
+        toast('Muat turun fail hanya tersedia dalam mod Live (bucket komib-public-assets).', 'info');
+      } else {
+        toast('Fail tidak dijumpai.', 'err');
+      }
+    } catch (err) {
+      toast('Gagal buka fail: ' + ui.safeText(err.message || err), 'err');
+    }
+  }
+
   function exportCsv() {
     if (!hasRole('TREASURER')) {
       toast('Eksport CSV terhad kepada Bendahari.', 'err');
@@ -293,7 +309,7 @@
       var actions = el('div', { class: 'table-actions' });
       if (a.file_storage_path) {
         actions.append(el('button', { class: 'btn btn-ghost btn-sm', type: 'button', text: 'PDF',
-          onclick: function () { viewReceipt(a.file_storage_path); } }));
+          onclick: function () { viewPublicAsset(a.file_storage_path); } }));
       }
       if (a.approval_status === 'DRAFT') {
         actions.append(el('button', { class: 'btn btn-ghost btn-sm btn-tactile', type: 'button', text: 'Lulus Lembaga',
