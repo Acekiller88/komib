@@ -511,7 +511,7 @@
     if (!tbody) return;
     tbody.textContent = '';
     if (!caches.inquiries.length) {
-      tbody.append(el('tr', {}, [el('td', { colspan: '5', class: 'muted', text: 'Tiada pertanyaan perkhidmatan.' })]));
+      tbody.append(el('tr', {}, [el('td', { colspan: '6', class: 'muted', text: 'Tiada pertanyaan.' })]));
       return;
     }
     caches.inquiries.forEach(function (i) {
@@ -534,6 +534,10 @@
         el('td', {}, [
           el('div', { text: i.organization_name }),
           el('div', { class: 'small muted', text: ui.safeText(i.contact_person) })
+        ]),
+        el('td', {}, [
+          i.contact_email ? el('a', { href: 'mailto:' + encodeURIComponent(i.contact_email).replace('%40', '@'), text: i.contact_email }) : el('span', { class: 'muted small', text: 'Tiada emel (rekod lama)' }),
+          i.contact_phone ? el('div', { class: 'small muted', text: i.contact_phone }) : null
         ]),
         el('td', { text: ui.safeText(i.service_interest) }),
         el('td', { class: 'small muted', text: ui.safeText(i.notes, '—') }),
