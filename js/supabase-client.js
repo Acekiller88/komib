@@ -191,6 +191,33 @@
 
   /* ======================= 2. Env & klien Supabase ======================= */
 
+  /* Ralat Supabase Auth dalam bahasa pengguna. Mesej lain dipaparkan seadanya. */
+  var AUTH_ERRORS = [
+    [/invalid login credentials/i, 'Emel atau kata laluan tidak tepat.'],
+    [/email not confirmed/i, 'Emel anda belum disahkan. Buka pautan dalam emel pengesahan, kemudian log masuk semula.'],
+    [/already registered|already been registered/i, 'Emel ini sudah berdaftar. Log masuk, atau tetapkan semula kata laluan.'],
+    [/rate limit|only request this after|too many requests/i, 'Terlalu banyak cubaan. Tunggu beberapa minit sebelum mencuba lagi.'],
+    [/not authorized/i, 'Sistem belum boleh menghantar emel ke alamat ini. Hubungi Pentadbir Sistem.'], // SMTP sendiri belum ditetapkan
+    [/different from the old/i, 'Kata laluan baharu mesti berbeza daripada yang lama.'],
+    [/reauthentication/i, 'Atas sebab keselamatan, log keluar dan guna "Lupa kata laluan?" untuk menukar kata laluan.'],
+    [/password should|weak password|pwned/i, 'Kata laluan terlalu lemah. Guna kata laluan yang lebih panjang dan unik.'],
+    [/session missing|jwt expired|invalid refresh token/i, 'Sesi anda telah tamat. Log masuk semula, atau minta pautan baharu.'],
+    [/failed to fetch|networkerror|load failed/i, 'Tiada sambungan ke pelayan. Semak internet anda dan cuba lagi.']
+  ];
+  ui.authErrText = function (err) {
+    var raw = errText(err);
+    var hit = AUTH_ERRORS.filter(function (p) { return p[0].test(raw); })[0];
+    return hit ? hit[1] : raw;
+  };
+
+  /* Pautan pemulihan dalam emel. Dibaca SEBELUM klien dicipta kerana supabase-js membuang hash URL,
+     dan peristiwa PASSWORD_RECOVERY boleh berlaku sebelum UI melanggan. */
+  var urlHash = window.location.hash || '';
+  KOMIB.authLink = {
+    recovery: /[#&]type=recovery(&|$)/.test(urlHash),
+    error: /[#&]error(_code)?=/.test(urlHash) ? (/otp_expired/.test(urlHash) ? 'expired' : 'invalid') : null
+  };
+
   var PLACEHOLDER_RE = /YOUR-|YOUR_|PLACEHOLDER|CHANGE_ME|CONTOH|EXAMPLE|XXXXXXXX/i;
   function envValue(v) {
     if (typeof v !== 'string') return null;
@@ -316,11 +343,11 @@
           file_storage_path: null, approval_status: 'BOARD_APPROVED', published_at: null }
       ],
       inquiries: [
-        { inquiry_id: 'i-1', tenant_id: T, organization_name: 'Koperasi Maju Jaya', contact_person: 'Encik Rahman',
+        { inquiry_id: 'i-1', tenant_id: T, organization_name: 'Koperasi Maju Jaya', contact_person: 'Encik Rahman', contact_email: 'hubungi1@contoh.com',
           service_interest: 'White-Label Portal', notes: 'Tertarik dengan sistem portal ahli.', status: 'NEW', created_at: '2025-09-01T09:00:00Z' },
-        { inquiry_id: 'i-2', tenant_id: T, organization_name: 'Koperasi Sinar AB', contact_person: 'Puan Hafizah',
+        { inquiry_id: 'i-2', tenant_id: T, organization_name: 'Koperasi Sinar AB', contact_person: 'Puan Hafizah', contact_email: 'hubungi2@contoh.com',
           service_interest: 'Sistem Keahlian', notes: 'Perlu sistem pendaftaran ahli digital.', status: 'NEW', created_at: '2025-09-10T09:00:00Z' },
-        { inquiry_id: 'i-3', tenant_id: T, organization_name: 'Koperasi NRE', contact_person: 'Dr. Tan',
+        { inquiry_id: 'i-3', tenant_id: T, organization_name: 'Koperasi NRE', contact_person: 'Dr. Tan', contact_email: 'hubungi3@contoh.com',
           service_interest: 'Laporan AGM Digital', notes: 'Ingin automasi laporan AGM.', status: 'IN_REVIEW', created_at: '2025-09-18T09:00:00Z' }
       ],
       receiptFiles: {},
@@ -530,6 +557,15 @@
     });
   };
 
+  /* Pautan kembali ke laman ini; URL mesti disenaraikan dalam Supabase > Auth > URL Configuration. */
+  live.requestPasswordReset = function (email) {
+    return clientRef.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin + '/' })
+      .then(function (r) { if (r.error) throw r.error; return true; });
+  };
+  live.updatePassword = function (password) {
+    return clientRef.auth.updateUser({ password: password }).then(function (r) { if (r.error) throw r.error; return true; });
+  };
+
   live.signOut = function () { return clientRef.auth.signOut().then(function (r) { if (r.error) throw r.error; return true; }); };
 
   var tenantCache = null;
@@ -566,6 +602,8 @@
         tenant_id: tenant ? tenant.tenant_id : null,
         organization_name: payload.organization_name,
         contact_person: payload.contact_person,
+        contact_email: payload.contact_email,
+        contact_phone: payload.contact_phone || null,
         service_interest: payload.service_interest,
         notes: payload.notes || null
       }).then(function (r) { if (r.error) throw r.error; return r.data; });
@@ -843,15 +881,13 @@
   live.onChange = function (cb) {
     // Abaikan TOKEN_REFRESHED / USER_UPDATED / INITIAL_SESSION: elak muat semula konsol & skrol ke atas.
     clientRef.auth.onAuthStateChange(function (event) {
-      if (event === 'SIGNED_IN' || event === 'SIGNED_OUT') cb(null);
+      if (event === 'SIGNED_IN' || event === 'SIGNED_OUT' || event === 'PASSWORD_RECOVERY') cb(event);
     });
   };
 
   /* Suis kutipan (coop_tenants.collections_open, migrasi 011). Tiada nilai = tertutup. */
   var COLLECTIONS_CLOSED_MSG = 'Kutipan belum dibuka. Koperasi masih dalam proses pendaftaran, jadi jangan buat sebarang bayaran.';
   function collectionsOpen(tenant) {
-    // Laman sebenar yang jatuh ke Mod Demo (SDK gagal) mesti kekal tertutup.
-    if (KOMIB.mode === 'demo' && KOMIB.envConfigured) return false;
     return Boolean(tenant && tenant.collections_open === true);
   }
 
@@ -918,6 +954,9 @@
     return Promise.resolve(found || null);
   };
 
+  demo.requestPasswordReset = function () { return Promise.reject(new Error('Mod Demo tidak menghantar emel.')); };
+  demo.updatePassword = function () { return Promise.reject(new Error('Mod Demo tidak menyimpan kata laluan.')); };
+
   demo.signOut = function () { demoSetSession(null); return Promise.resolve(true); };
 
   demo.getTenant = function () { return Promise.resolve(demoDb.tenant); };
@@ -935,6 +974,7 @@
     demoDb.inquiries.unshift({
       inquiry_id: 'i-' + Date.now().toString(36), tenant_id: demoDb.tenant.tenant_id,
       organization_name: payload.organization_name, contact_person: payload.contact_person,
+      contact_email: payload.contact_email, contact_phone: payload.contact_phone || null,
       service_interest: payload.service_interest, notes: payload.notes || null,
       status: 'NEW', created_at: new Date().toISOString()
     });
@@ -1203,6 +1243,20 @@
 
   demo.onChange = function (cb) { demoListeners.push(cb); };
 
+  /* ---------- Perkhidmatan tidak tersedia ----------
+     Bacaan awam kosong; semua tindakan lain ditolak dengan jelas. */
+  function downApi() {
+    var api = {};
+    Object.keys(live).forEach(function (k) {
+      api[k] = function () { return Promise.reject(new Error('Perkhidmatan tidak dapat dihubungi. Data anda tidak dihantar. Muat semula halaman untuk mencuba lagi.')); };
+    });
+    ['listServices', 'listGalleryAll', 'listAgmPublic'].forEach(function (k) { api[k] = function () { return Promise.resolve([]); }; });
+    ['getSession', 'getTenant', 'getMyProfile', 'getMyBoardRole'].forEach(function (k) { api[k] = function () { return Promise.resolve(null); }; });
+    api.getPublicAssetUrl = function () { return null; };
+    api.onChange = function () {};
+    return api;
+  }
+
   /* ---------- CSV (eksport lejar — Bendahari) ---------- */
 
   function csvEscape(value) {
@@ -1260,11 +1314,12 @@
           clientRef = null;
         }
       }
-      KOMIB.mode = clientRef ? 'live' : 'demo';
+      // Env ada tetapi klien gagal: JANGAN jatuh ke Mod Demo, kerana data pengguna akan hilang.
+      KOMIB.mode = clientRef ? 'live' : (supabaseUrl && supabaseKey) ? 'down' : 'demo';
       KOMIB.client = clientRef;
       KOMIB.envConfigured = Boolean(supabaseUrl && supabaseKey);
 
-      var impl = clientRef ? live : demo;
+      var impl = clientRef ? live : KOMIB.mode === 'down' ? downApi() : demo;
       KOMIB.api = {
         mode: KOMIB.mode,
         getSession: impl.getSession,
@@ -1272,6 +1327,8 @@
         signUp: impl.signUp,
         ensureProfile: impl.ensureProfile,
         signOut: impl.signOut,
+        requestPasswordReset: impl.requestPasswordReset,
+        updatePassword: impl.updatePassword,
         getTenant: impl.getTenant,
         listGalleryAll: impl.listGalleryAll,
         listAgmPublic: impl.listAgmPublic,

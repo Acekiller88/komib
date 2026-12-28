@@ -286,5 +286,24 @@ check('Seksyen dengan kandungan dipaparkan bersama pautan nav', !document.getEle
 check('Panel penubuhan disembunyikan bila pendaftaran dibuka', document.getElementById('formation').hidden);
 check('Tiada istilah sistem pada halaman awam', !/\bRLS\b|bucket|coop_|White-Label|7-ALK/.test(document.getElementById('view-public').textContent.replace(document.getElementById('login-demo-hint').textContent, '').replace(tx('hero-tagline'), '')));
 
+console.log('\n== FASA A: KATA LALUAN & PERTANYAAN (DEMO) ==');
+const $i = (id) => document.getElementById(id);
+const submit = (id) => $i(id).dispatchEvent(new window.Event('submit', { cancelable: true, bubbles: true }));
+$i('show-forgot').click();
+check('Lupa kata laluan menggantikan borang log masuk', $i('login-form').hidden && !$i('forgot-form').hidden);
+$i('hide-forgot').click();
+const n0 = (await A.listInquiries()).length;
+$i('inquiry-org').value = 'Org'; $i('inquiry-person').value = 'P'; $i('inquiry-email').value = 'salah'; submit('inquiry-form'); await sleep(200);
+check('Pertanyaan tanpa emel sah ditahan', (await A.listInquiries()).length === n0 && $i('inquiry-email').getAttribute('aria-invalid') === 'true');
+$i('inquiry-email').value = 'p@contoh.com'; submit('inquiry-form'); await sleep(300);
+check('Pertanyaan merekod emel', (await A.listInquiries())[0].contact_email === 'p@contoh.com');
+await A.signIn('ahli@komib.local', 'demo1234'); await window.KOMIB.guard.refreshAndRoute(); await sleep(300);
+[...document.querySelectorAll('#nav-auth button')].find((b) => b.textContent === 'Tukar kata laluan').click();
+check('Pengguna log masuk boleh membuka borang tukar kata laluan', document.body.dataset.activeView === 'password');
+$i('new-password').value = 'abcdefgh'; $i('new-password-2').value = 'abcdefgx'; submit('password-form'); await sleep(100);
+check('Kata laluan tidak sepadan ditahan', $i('new-password-2').getAttribute('aria-invalid') === 'true');
+$i('password-cancel').click();
+check('Batal kembali ke portal ahli', document.body.dataset.activeView === 'member');
+
 console.log(`\n=== KEPUTUSAN: ${pass} LULUS / ${fail} GAGAL ===`);
 process.exit(fail ? 1 : 0);

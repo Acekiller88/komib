@@ -10,7 +10,8 @@
   var ui = KOMIB.ui;
   var el = ui.el, toast = ui.toast;
 
-  var state = { session: null, profile: null, boardRole: null, tenant: null, busy: false };
+  var state = { session: null, profile: null, boardRole: null, tenant: null, busy: false,
+    password: null }; // null | 'recovery' (pautan emel) | 'change' (pengguna log masuk)
   var publicRendered = false;
   var warnedUnlinked = null;
   KOMIB.guard = { state: state, refresh: refreshAndRoute };
@@ -21,7 +22,7 @@
 
   function setView(name) {
     var changed = document.body.dataset.activeView !== name;
-    ['public', 'member', 'admin'].forEach(function (v) {
+    ['public', 'member', 'admin', 'password'].forEach(function (v) {
       var node = document.getElementById('view-' + v);
       if (node) node.hidden = v !== name;
     });
@@ -60,6 +61,7 @@
           el('span', { class: 'name', text: displayName() }),
           el('span', { class: 'badge badge-info', text: roleLabel })
         ]),
+        state.password ? '' : el('button', { class: 'btn btn-ghost btn-sm btn-tactile', type: 'button', text: 'Tukar kata laluan', onclick: function () { state.password = 'change'; route(); $('#new-password').focus(); } }),
         el('button', { class: 'btn btn-ghost btn-sm btn-tactile', type: 'button', text: 'Log keluar', onclick: doSignOut })
       );
     } else {
@@ -71,6 +73,7 @@
   }
 
   async function doSignOut() {
+    state.password = null;
     try {
       await KOMIB.api.signOut();
       toast('Anda telah log keluar.', 'info');
@@ -221,13 +224,18 @@
   }
 
   function route() {
-    if (state.boardRole) {
+    if (state.password && state.session) {
+      setView('password');
+      $('#password-user').value = ui.safeText(state.session.user.email);
+      $('#password-cancel').hidden = state.password === 'recovery';
+    } else if (state.boardRole) {
       setView('admin');
       if (KOMIB.admin && KOMIB.admin.render) KOMIB.admin.render(state);
     } else if (state.profile) {
       setView('member');
       renderMemberView();
     } else {
+      if (!state.session) state.password = null; // pautan pemulihan tanpa sesi: jangan paksa borang selepas log masuk kemudian
       if (state.session && warnedUnlinked !== state.session.user.id) {
         warnedUnlinked = state.session.user.id;
         toast('Akaun anda belum dikaitkan dengan rekod ahli atau 7-ALK. Hubungi Setiausaha.', 'err');
@@ -250,12 +258,19 @@
   function renderModeBanner() {
     var banner = $('#mode-banner');
     if (!banner) return;
-    if (KOMIB.mode === 'demo' && KOMIB.envConfigured) {
-      // Env ada tetapi SDK Supabase gagal dimuat: jangan biarkan pengguna menyangka data direkod ke pangkalan data.
+    if (KOMIB.mode === 'down') {
       banner.hidden = false;
-      banner.className = 'banner banner-demo';
+      banner.className = 'banner banner-down';
       banner.setAttribute('role', 'alert');
-      banner.textContent = 'AMARAN: Supabase dikonfigurasi tetapi SDK gagal dimuat — aplikasi jatuh ke Mod Demo. Data TIDAK disimpan ke pangkalan data. Semak sambungan rangkaian/CDN dan muat semula.';
+      banner.textContent = '';
+      banner.append(el('div', { class: 'container banner-row' }, [
+        el('span', { text: 'Perkhidmatan tidak dapat dihubungi. Log masuk dan borang ditutup buat sementara. Semak sambungan internet anda, kemudian cuba lagi.' }),
+        el('button', { class: 'btn btn-ghost btn-sm', type: 'button', text: 'Cuba lagi', onclick: function () { window.location.reload(); } })
+      ]));
+      ['#register-form', '#login-form', '#inquiry-form'].forEach(function (sel) {
+        var f = $(sel);
+        if (f) Array.prototype.forEach.call(f.elements, function (field) { field.disabled = true; });
+      });
     } else if (KOMIB.mode === 'demo') {
       banner.hidden = false;
       banner.className = 'banner banner-demo';
@@ -395,12 +410,70 @@
         await refreshAndRoute();
         toast('Selamat datang, ' + displayName() + '!', 'ok');
       } catch (err) {
-        toast('Log masuk gagal: ' + ui.errText(err), 'err');
+        toast('Log masuk gagal: ' + ui.authErrText(err), 'err');
       } finally {
         state.busy = false;
         ui.setBusy(btn, false);
       }
     });
+  }
+
+  /* Lupa kata laluan, tetapkan kata laluan baharu, dan pautan emel yang tamat tempoh. */
+  function bindPassword() {
+    var login = $('#login-form'), forgot = $('#forgot-form'), sent = $('#forgot-sent');
+    function toggle(showForgot) {
+      login.hidden = showForgot; forgot.hidden = !showForgot; sent.hidden = true;
+      if (showForgot) $('#forgot-email').value = $('#login-email').value;
+      $(showForgot ? '#forgot-email' : '#login-email').focus();
+    }
+    $('#show-forgot').addEventListener('click', function () { toggle(true); });
+    $('#hide-forgot').addEventListener('click', function () { toggle(false); });
+
+    forgot.addEventListener('submit', async function (ev) {
+      ev.preventDefault();
+      var input = $('#forgot-email'), email = input.value.trim();
+      if (!input.checkValidity() || !email) { fieldError(input, 'Masukkan alamat emel yang sah.'); return; }
+      fieldError(input, '');
+      var btn = forgot.querySelector('button[type="submit"]');
+      ui.setBusy(btn, true);
+      try {
+        await KOMIB.api.requestPasswordReset(email);
+        // Mesej sama untuk semua emel: jangan dedahkan akaun yang wujud.
+        sent.textContent = 'Jika ' + email + ' mempunyai akaun, pautan telah dihantar. Semak peti masuk dan folder spam.';
+        sent.hidden = false;
+      } catch (err) {
+        toast('Pautan tidak dihantar: ' + ui.authErrText(err), 'err');
+      } finally { ui.setBusy(btn, false); }
+    });
+
+    var form = $('#password-form'), p1 = $('#new-password'), p2 = $('#new-password-2');
+    form.addEventListener('submit', async function (ev) {
+      ev.preventDefault();
+      fieldError(p1, p1.value.length < 8 ? 'Kata laluan mesti sekurang-kurangnya 8 aksara.' : '');
+      fieldError(p2, p1.value !== p2.value ? 'Kedua-dua kata laluan tidak sama.' : '');
+      if (p1.value.length < 8 || p1.value !== p2.value) return;
+      var btn = form.querySelector('button[type="submit"]');
+      ui.setBusy(btn, true);
+      try {
+        await KOMIB.api.updatePassword(p1.value);
+        form.reset();
+        state.password = null;
+        toast('Kata laluan baharu disimpan.', 'ok');
+        await refreshAndRoute();
+      } catch (err) {
+        toast('Kata laluan tidak disimpan: ' + ui.authErrText(err), 'err');
+      } finally { ui.setBusy(btn, false); }
+    });
+    $('#password-cancel').addEventListener('click', function () { form.reset(); state.password = null; route(); });
+
+    if (KOMIB.authLink.error) {
+      toggle(true);
+      sent.textContent = KOMIB.authLink.error === 'expired'
+        ? 'Pautan itu telah tamat tempoh atau sudah digunakan. Minta pautan baharu di bawah.'
+        : 'Pautan itu tidak sah. Minta pautan baharu di bawah.';
+      sent.hidden = false;
+      window.history.replaceState(null, '', window.location.pathname);
+    }
   }
 
   function bindRegister() {
@@ -429,7 +502,7 @@
         form.reset();
         await refreshAndRoute();
       } catch (err) {
-        toast('Pendaftaran gagal: ' + ui.errText(err), 'err');
+        toast('Pendaftaran gagal: ' + ui.authErrText(err), 'err');
       } finally {
         state.busy = false;
         ui.setBusy(btn, false);
@@ -445,18 +518,26 @@
       var payload = {
         organization_name: $('#inquiry-org').value.trim(),
         contact_person: $('#inquiry-person').value.trim(),
+        contact_email: $('#inquiry-email').value.trim(),
+        contact_phone: $('#inquiry-phone').value.trim(),
         service_interest: $('#inquiry-interest').value,
         notes: $('#inquiry-notes').value.trim()
       };
       if (!payload.organization_name || !payload.contact_person) {
-        toast('Nama organisasi & orang hubungan diperlukan.', 'err');
+        toast('Isi nama organisasi dan orang hubungan.', 'err');
         return;
       }
+      // Peraturan sama dengan polisi inquiries_public_insert (migrasi 012).
+      var badEmail = !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(payload.contact_email);
+      var badPhone = Boolean(payload.contact_phone) && !/^[0-9+() -]{6,30}$/.test(payload.contact_phone);
+      fieldError($('#inquiry-email'), badEmail ? 'Masukkan emel yang sah supaya kami boleh membalas.' : '');
+      fieldError($('#inquiry-phone'), badPhone ? 'Guna nombor, ruang, +, - atau kurungan sahaja.' : '');
+      if (badEmail || badPhone) { $(badEmail ? '#inquiry-email' : '#inquiry-phone').focus(); return; }
       var btn = form.querySelector('button[type="submit"]');
       ui.setBusy(btn, true);
       try {
         await KOMIB.api.createInquiry(payload);
-        toast('Pertanyaan dihantar. Lembaga akan menyemaknya.', 'ok');
+        toast('Pertanyaan dihantar. Lembaga akan membalas melalui emel.', 'ok');
         form.reset();
       } catch (err) {
         toast('Gagal menghantar pertanyaan: ' + ui.errText(err), 'err');
@@ -630,13 +711,16 @@
     bindNavSpy();
     bindInlineValidation();
     bindLogin();
+    bindPassword();
     bindRegister();
     bindInquiry();
     bindReceiptUpload();
     bindDemoHint();
     renderPublicSections();
     renderServices();
-    KOMIB.api.onChange(function () {
+    if (KOMIB.authLink.recovery) state.password = 'recovery';
+    KOMIB.api.onChange(function (event) {
+      if (event === 'PASSWORD_RECOVERY') { state.password = 'recovery'; refreshAndRoute(); return; }
       // Supabase boleh menembak SIGNED_IN semula bila tab difokus; abaikan jika pengguna sama.
       KOMIB.api.getSession().then(function (s) {
         var uid = s && s.user ? s.user.id : null;

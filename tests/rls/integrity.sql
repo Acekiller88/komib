@@ -1,4 +1,4 @@
--- Ujian akses migrasi 010 dan 011. Setiap kes: peranan, SQL, hasil dijangka (bilangan baris, atau DENY).
+-- Ujian akses migrasi 010 hingga 012. Setiap kes: peranan, SQL, hasil dijangka (bilangan baris, atau DENY).
 \set ON_ERROR_STOP 1
 \set T '''00000000-0000-0000-0000-0000000000aa'''
 CREATE TABLE public.t_result(n serial, name text, ok boolean, got text);
@@ -9,7 +9,7 @@ CREATE FUNCTION public.t(p_name text, p_who text, p_sql text, p_want text) RETUR
 DECLARE n int; got text;
 BEGIN
   PERFORM set_config('request.uid', CASE WHEN p_who = 'sql' THEN '' ELSE public.t_uid(p_who) END, true);
-  IF p_who <> 'sql' THEN SET LOCAL ROLE authenticated; END IF;
+  IF p_who = 'anon' THEN SET LOCAL ROLE anon; ELSIF p_who <> 'sql' THEN SET LOCAL ROLE authenticated; END IF;
   BEGIN EXECUTE p_sql; GET DIAGNOSTICS n = ROW_COUNT; got := n::text;
   EXCEPTION WHEN insufficient_privilege THEN got := 'DENY'; END;
   RESET ROLE; PERFORM set_config('request.uid', '', true);
@@ -88,6 +88,15 @@ SELECT t('Setiausaha terbitkan BOARD_APPROVED', 'secretary', $$UPDATE coop_agm_r
 SELECT t('ALK luluskan draf', 'ict', $$UPDATE coop_agm_reports SET approval_status='BOARD_APPROVED' WHERE session_year=2026$$, '1');
 SELECT t('TOLAK: padam fail adopted', 'ict', $$DELETE FROM storage.objects WHERE name LIKE '%adopted.pdf'$$, 'DENY');
 SELECT t('ALK padam fail draf', 'ict', $$DELETE FROM storage.objects WHERE name LIKE '%draf.pdf'$$, '1');
+-- Pertanyaan awam (012)
+\set Q 'INSERT INTO coop_service_inquiries(tenant_id,organization_name,contact_person,service_interest,contact_email,contact_phone) VALUES (''00000000-0000-0000-0000-0000000000aa'',''o'',''p'',''s'','
+SELECT t('Awam hantar pertanyaan dengan emel', 'anon', :'Q' || '''a@b.my'',''+60 3-1234'')', '1');
+SELECT t('Awam hantar tanpa telefon', 'anon', :'Q' || '''a@b.my'',NULL)', '1');
+SELECT t('TOLAK: tanpa emel', 'anon', :'Q' || 'NULL,NULL)', 'DENY');
+SELECT t('TOLAK: emel tidak sah', 'anon', :'Q' || '''bukan-emel'',NULL)', 'DENY');
+SELECT t('TOLAK: telefon mengandungi teks', 'anon', :'Q' || '''a@b.my'',''<script>'')', 'DENY');
+SELECT t('TOLAK: awam membaca pertanyaan', 'anon', 'SELECT * FROM coop_service_inquiries', 'DENY');
+SELECT t('Lembaga membaca emel pertanyaan', 'ict', $$SELECT * FROM coop_service_inquiries WHERE contact_email='a@b.my'$$, '2');
 \o
 \pset tuples_only on
 \pset format unaligned

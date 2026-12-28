@@ -276,8 +276,16 @@ img { max-width: 100%; display: block; }
 textarea.input { resize: vertical; min-height: 96px; }
 .register-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(280px, 1fr); gap: var(--sp-7); align-items: start; }
 .form-card { max-width: 760px; }
+.form-card .form-grid { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
 .login-card { max-width: 440px; }
 .login-card .field { margin-bottom: var(--sp-4); }
+.link-btn {
+  display: block; margin: var(--sp-2) auto 0; min-height: 44px; padding: 0 var(--sp-3); border: 0; background: none;
+  color: var(--brand-accent-text); font: 600 var(--fs-sm) var(--font-body); text-decoration: underline; cursor: pointer;
+}
+.login-card h2, .login-card h3 { font-size: var(--fs-lg); }
+.login-card .form-note { margin: 0 0 var(--sp-4); }
+.banner-down { background: var(--err-bg); color: var(--err-text); }
 .load-error { color: var(--err-text); font-size: var(--fs-sm); }
 .faq h3 { font-size: var(--fs-lg); }
 .faq details { border-bottom: 1px solid var(--line); }

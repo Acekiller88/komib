@@ -77,7 +77,8 @@ Jalankan dalam **SQL Editor** mengikut turutan (setiap satu idempotent):
 1. `supabase/migrations/001_komib_core_schema.sql` — 7 jadual: `coop_tenants`, `coop_board_roles`, `coop_members`, `coop_financial_ledger`, `coop_gallery_items`, `coop_agm_reports`, `coop_service_inquiries`.
 2. `supabase/migrations/002_rls_and_storage_policies.sql` — RLS + polisi RBAC + bucket `komib-receipts` (peribadi, 5 MB, PDF/JPG/PNG) & `komib-public-assets` (awam, 10 MB).
 3. `supabase/migrations/003_content_and_system_admin.sql` — peranan `SYSTEM_ADMIN` (Pentadbir Sistem) + jadual katalog `coop_services` + tetapan portal dikawal Pentadbir Sistem.
-4. Migrasi `004`–`011` — sekatan INSERT, keselamatan helper, RBAC hardening, audit/archive, syarat ahli `ACTIVE` untuk resit, kunci integriti lejar/resit/AGM, dan suis kutipan (`collections_open`, lalai tertutup).
+4. Migrasi `004`–`012` — sekatan INSERT, keselamatan helper, RBAC hardening, audit/archive, syarat ahli `ACTIVE` untuk resit, kunci integriti lejar/resit/AGM, suis kutipan (`collections_open`, lalai tertutup), dan emel wajib pada pertanyaan awam.
+   Dalam **Auth → URL Configuration**, tetapkan Site URL dan Redirect URL kepada alamat laman (`https://komib.vercel.app/`) supaya pautan kata laluan berfungsi.
 5. `supabase/seed.sql` — **bootstrap produksi non-destructive** sahaja: tenant shell, tanpa akaun demo, peranan placeholder, lejar, AGM, galeri, atau pertanyaan.
 
 **Pemetaan akaun Auth:** padankan ID Auth yang telah disahkan dengan rekod organisasi melalui migrasi/audit yang terkawal. Jangan gunakan emel sahaja sebagai bukti jawatan atau keahlian. Proses, archive, dan UAT produksi dijelaskan dalam [docs/PRODUCTION_RECONCILIATION.md](docs/PRODUCTION_RECONCILIATION.md).
@@ -130,5 +131,5 @@ Panduan rekonsiliasi produksi dan UAT (ID Auth disahkan → audit/archive → Gi
 
 ```bash
 npm install                 # dependency ujian sahaja — tiada build untuk aplikasi
-node tests/smoke-demo.mjs   # 92 ujian: RBAC 7-ALK + Pentadbir Sistem, kelulusan resit, CSV, AGM, katalog, galeri, tetapan portal, tema, keselamatan
+node tests/smoke-demo.mjs   # 98 ujian: RBAC 7-ALK + Pentadbir Sistem, kelulusan resit, CSV, AGM, katalog, galeri, tetapan portal, tema, keselamatan
 ```

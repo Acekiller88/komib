@@ -183,23 +183,32 @@
       <!-- Pertanyaan -->
       <section id="inquiry" class="section container">
         <div class="section-head">
-          <h2>Pertanyaan daripada organisasi</h2>
-          <p class="section-sub">Untuk koperasi atau organisasi yang berminat menggunakan sistem seperti ini. Anda tidak perlu log masuk.</p>
+          <h2>Hantar pertanyaan</h2>
+          <p class="section-sub">Untuk soalan tentang keahlian, atau organisasi yang berminat menggunakan sistem seperti ini. Anda tidak perlu log masuk.</p>
         </div>
         <div class="card form-card">
           <form id="inquiry-form" novalidate>
             <div class="form-grid">
               <div class="field">
-                <label class="label" for="inquiry-org">Nama organisasi *</label>
+                <label class="label" for="inquiry-org">Organisasi atau jabatan *</label>
                 <input class="input" id="inquiry-org" name="organization_name" type="text" required maxlength="120" autocomplete="organization" placeholder="cth. Koperasi XYZ Berhad" />
               </div>
               <div class="field">
                 <label class="label" for="inquiry-person">Orang hubungan *</label>
                 <input class="input" id="inquiry-person" name="contact_person" type="text" required maxlength="120" autocomplete="name" />
               </div>
+              <div class="field">
+                <label class="label" for="inquiry-email">Emel *</label>
+                <input class="input" id="inquiry-email" name="contact_email" type="email" required maxlength="254" autocomplete="email" placeholder="nama@contoh.com" />
+              </div>
+              <div class="field">
+                <label class="label" for="inquiry-phone">Telefon (pilihan)</label>
+                <input class="input" id="inquiry-phone" name="contact_phone" type="tel" maxlength="30" autocomplete="tel" />
+              </div>
               <div class="field full">
-                <label class="label" for="inquiry-interest">Perkara yang diminati *</label>
+                <label class="label" for="inquiry-interest">Tajuk pertanyaan *</label>
                 <select class="input" id="inquiry-interest" name="service_interest" required>
+                  <option value="Soalan keahlian">Soalan tentang keahlian</option>
                   <option value="White-Label Portal">Portal untuk koperasi lain</option>
                   <option value="Sistem Keahlian">Sistem keahlian</option>
                   <option value="Lejar Kewangan &amp; Resit">Lejar kewangan dan resit</option>
@@ -207,8 +216,8 @@
                 </select>
               </div>
               <div class="field full">
-                <label class="label" for="inquiry-notes">Nota</label>
-                <textarea class="input" id="inquiry-notes" name="notes" maxlength="500" placeholder="Terangkan keperluan anda secara ringkas"></textarea>
+                <label class="label" for="inquiry-notes">Pertanyaan anda</label>
+                <textarea class="input" id="inquiry-notes" name="notes" maxlength="500" placeholder="Terangkan soalan atau keperluan anda secara ringkas"></textarea>
               </div>
               <div class="field full">
                 <button class="btn btn-primary btn-tactile" type="submit">Hantar pertanyaan</button>
@@ -238,10 +247,45 @@
               <input class="input" id="login-password" type="password" required autocomplete="current-password" />
             </div>
             <button class="btn btn-primary btn-tactile btn-block" type="submit">Log masuk</button>
+            <button class="link-btn" id="show-forgot" type="button">Lupa kata laluan?</button>
+          </form>
+          <form id="forgot-form" novalidate hidden>
+            <h3>Tetapkan semula kata laluan</h3>
+            <p class="small muted">Masukkan emel akaun anda. Kami akan menghantar pautan untuk menetapkan kata laluan baharu.</p>
+            <div class="field">
+              <label class="label" for="forgot-email">Emel</label>
+              <input class="input" id="forgot-email" type="email" required autocomplete="username" />
+            </div>
+            <p class="form-note" id="forgot-sent" role="status" hidden></p>
+            <button class="btn btn-primary btn-tactile btn-block" type="submit">Hantar pautan</button>
+            <button class="link-btn" id="hide-forgot" type="button">Kembali ke log masuk</button>
           </form>
           <div id="login-demo-hint" hidden></div>
         </div>
       </section>
+    </section>
+
+    <!-- ==================== VIEW: KATA LALUAN (pautan emel atau pengguna log masuk) ==================== -->
+    <section id="view-password" class="view" hidden>
+      <div class="container section">
+        <div class="card login-card">
+          <h2>Tetapkan kata laluan baharu</h2>
+          <form id="password-form" novalidate>
+            <input type="email" id="password-user" autocomplete="username" hidden readonly />
+            <div class="field">
+              <label class="label" for="new-password">Kata laluan baharu</label>
+              <input class="input" id="new-password" type="password" required minlength="8" autocomplete="new-password" aria-describedby="new-password-hint" />
+              <span class="hint" id="new-password-hint">Sekurang-kurangnya 8 aksara.</span>
+            </div>
+            <div class="field">
+              <label class="label" for="new-password-2">Taip semula kata laluan baharu</label>
+              <input class="input" id="new-password-2" type="password" required minlength="8" autocomplete="new-password" />
+            </div>
+            <button class="btn btn-primary btn-tactile btn-block" type="submit">Simpan kata laluan</button>
+            <button class="link-btn" id="password-cancel" type="button">Batal</button>
+          </form>
+        </div>
+      </div>
     </section>
 
     <!-- ==================== VIEW: AHLI KOPERASI ==================== -->
@@ -581,7 +625,7 @@
             <div class="table-wrap">
               <table class="table">
                 <thead>
-                  <tr><th>Organisasi</th><th>Perkhidmatan</th><th>Nota</th><th>Diterima</th><th>Status</th></tr>
+                  <tr><th>Daripada</th><th>Hubungi</th><th>Tajuk</th><th>Pertanyaan</th><th>Diterima</th><th>Status</th></tr>
                 </thead>
                 <tbody id="inquiries-body"></tbody>
               </table>

@@ -31,12 +31,12 @@
     });
   }
 
-  function applyTheme(name) {
+  function applyTheme(name, persist) {
     var t = THEMES[name];
     if (!t) return false;
     document.documentElement.setAttribute('data-theme', name);
     applyVars(t.primary, t.accent);
-    try { localStorage.setItem(STORAGE_KEY, name); } catch (e) { /* aba */ }
+    if (persist !== false) { try { localStorage.setItem(STORAGE_KEY, name); } catch (e) { /* aba */ } }
     markActive(name);
     return true;
   }
@@ -76,9 +76,9 @@
         if (tenant && tenant.primary_hex && tenant.accent_hex) {
           applyTenantCustom(tenant.primary_hex, tenant.accent_hex);
         } else {
-          applyTheme('indigo');
+          applyTheme('indigo', false); // sandaran sahaja, bukan pilihan pengguna
         }
-      }).catch(function () { applyTheme('indigo'); });
+      }).catch(function () { applyTheme('indigo', false); });
     });
   }
 
