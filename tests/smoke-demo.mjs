@@ -305,5 +305,25 @@ check('Kata laluan tidak sepadan ditahan', $i('new-password-2').getAttribute('ar
 $i('password-cancel').click();
 check('Batal kembali ke portal ahli', document.body.dataset.activeView === 'member');
 
+console.log('\n== FASA B: PENGERASAN (DEMO) ==');
+await A.signIn('ahli@komib.local', 'demo1234');
+const pB = await A.getMyProfile(); const fB = { size: 1, type: 'image/png', name: 'x.png' };
+await A.uploadReceipt(pB, { entry_type: 'SHARE_CAPITAL', amount_myr: 5, receipt_ref: 'DUP-1' }, fB);
+let dup = ''; try { await A.uploadReceipt(pB, { entry_type: 'SHARE_CAPITAL', amount_myr: 5, receipt_ref: ' dup-1 ' }, fB); } catch (e) { dup = e.message; }
+check('Rujukan resit berulang ditolak', /sudah dihantar/.test(dup));
+await A.uploadReceipt(pB, { entry_type: 'ENTRANCE_FEE', amount_myr: 5, receipt_ref: 'DUP-1' }, fB);
+check('Resit sama untuk yuran dibenarkan', (await A.getMyLedger(pB)).filter((l) => l.receipt_ref === 'DUP-1').length === 2);
+await A.signIn('secretary@komib.local', 'demo1234');
+check('Setiausaha tidak boleh menggantung Bendahari', await rejects(() => A.updateMemberStatus('m-alk4', 'SUSPENDED')));
+check('Setiausaha tidak boleh memproses diri sendiri', await rejects(() => A.updateMemberStatus('m-alk3', 'ACTIVE')));
+check('Setiausaha tidak boleh membaca audit', await rejects(() => A.listAudit()));
+await window.KOMIB.guard.refreshAndRoute(); await sleep(400);
+check('Tab audit tersembunyi untuk Setiausaha', document.getElementById('tabbtn-audit').hidden);
+await A.signIn('chairman@komib.local', 'demo1234'); await window.KOMIB.guard.refreshAndRoute(); await sleep(400);
+document.getElementById('tabbtn-audit').click(); await sleep(200);
+const auditText = document.getElementById('audit-body').textContent;
+check('Pengerusi membaca audit dalam bahasa biasa', /Transaksi disahkan/.test(auditText) && /Zalina/.test(auditText) && !/PENDING_TREASURER/.test(auditText));
+check('Laporan AGM mesti PDF', A.validateAgmFile({ size: 1, type: 'image/png', name: 'a.png' }) !== null && A.validateAgmFile({ size: 1, type: 'application/pdf', name: 'a.pdf' }) === null);
+
 console.log(`\n=== KEPUTUSAN: ${pass} LULUS / ${fail} GAGAL ===`);
 process.exit(fail ? 1 : 0);
