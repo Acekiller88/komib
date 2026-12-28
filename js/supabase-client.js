@@ -197,6 +197,7 @@
     [/email not confirmed/i, 'Emel anda belum disahkan. Buka pautan dalam emel pengesahan, kemudian log masuk semula.'],
     [/already registered|already been registered/i, 'Emel ini sudah berdaftar. Log masuk, atau tetapkan semula kata laluan.'],
     [/rate limit|only request this after|too many requests/i, 'Terlalu banyak cubaan. Tunggu beberapa minit sebelum mencuba lagi.'],
+    [/not authorized/i, 'Sistem belum boleh menghantar emel ke alamat ini. Hubungi Pentadbir Sistem.'], // SMTP sendiri belum ditetapkan
     [/different from the old/i, 'Kata laluan baharu mesti berbeza daripada yang lama.'],
     [/reauthentication/i, 'Atas sebab keselamatan, log keluar dan guna "Lupa kata laluan?" untuk menukar kata laluan.'],
     [/password should|weak password|pwned/i, 'Kata laluan terlalu lemah. Guna kata laluan yang lebih panjang dan unik.'],
