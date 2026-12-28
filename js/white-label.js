@@ -7,7 +7,8 @@
 (function () {
   'use strict';
   var KOMIB = window.KOMIB;
-  var STORAGE_KEY = 'komib-theme';
+  // v2: pilihan lama pelawat awam diabaikan; pemilih kini hanya untuk Pentadbir Sistem.
+  var STORAGE_KEY = 'komib-theme-v2';
   var HEX_RE = /^#[0-9a-fA-F]{6}$/;
 
   var THEMES = {
@@ -53,7 +54,11 @@
     if (host) {
       host.addEventListener('click', function (ev) {
         var btn = ev.target.closest('[data-theme-option]');
-        if (btn) applyTheme(btn.getAttribute('data-theme-option'));
+        if (!btn) return;
+        var name = btn.getAttribute('data-theme-option');
+        if (name !== 'tenant') { applyTheme(name); return; }
+        try { localStorage.removeItem(STORAGE_KEY); } catch (e) { /* aba */ }
+        useTenantTheme();
       });
     }
 
@@ -61,7 +66,11 @@
     try { chosen = localStorage.getItem(STORAGE_KEY); } catch (e) { /* aba */ }
     if (chosen && THEMES[chosen]) { applyTheme(chosen); return; }
 
-    // White-label sebenar: pakai warna tenant dari pangkalan data (mod LIVE).
+    useTenantTheme();
+  }
+
+  /* White-label sebenar: pakai warna tenant dari pangkalan data (mod LIVE). */
+  function useTenantTheme() {
     KOMIB.coreReady.then(function () {
       return KOMIB.api.getTenant().then(function (tenant) {
         if (tenant && tenant.primary_hex && tenant.accent_hex) {
@@ -79,5 +88,5 @@
     init();
   }
 
-  KOMIB.whiteLabel = { applyTheme: applyTheme, applyTenantCustom: applyTenantCustom, THEMES: THEMES };
+  KOMIB.whiteLabel = { applyTheme: applyTheme, applyTenantCustom: applyTenantCustom, THEMES: THEMES, STORAGE_KEY: STORAGE_KEY };
 })();

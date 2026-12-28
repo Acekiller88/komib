@@ -6,9 +6,9 @@
    - Aset statik sama-origin & CDN (SDK/fonts): stale-while-revalidate.
    - Panggilan API Supabase & Storage: TIDAK di-cache (data sentiasa segar;
      RLS + sesi dikendalikan supabase-js) — dibiarkan melalui rangkaian.
-   Versi cache dinaikkan (komib-shell-v7) apabila shell berubah.
+   Versi cache dinaikkan (komib-shell-v9) apabila shell berubah.
    ========================================================================== */
-var CACHE = 'komib-shell-v7';
+var CACHE = 'komib-shell-v9';
 
 var SHELL = [
   './',
@@ -21,12 +21,11 @@ var SHELL = [
   './js/admin-7alk.js',
   './js/app-pwa.js',
   './js/knowledge-hub.js',
-  './icons/Logo_Rasmi_KOMIB_2026.png',
-  './icons/emblem-komib.png',
+  './icons/logo-komib-480.webp',
+  './icons/emblem-komib-112.webp',
   './icons/icon-192.png',
   './icons/icon-512.png',
-  'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0',
-  'https://cdn.jsdelivr.net/npm/chart.js@4.6.4/dist/chart.umd.min.js'
+  'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0'
 ];
 
 self.addEventListener('install', function (event) {

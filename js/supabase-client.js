@@ -95,7 +95,6 @@
   /* Empty state: ikon + tajuk + teks + tindakan pilihan. */
   function emptyState(title, text, action) {
     return el('div', { class: 'empty-state' }, [
-      el('span', { class: 'es-icon', 'aria-hidden': 'true', text: '\u{1F4ED}' }),
       el('span', { class: 'es-title', text: title }),
       text ? el('span', { text: text }) : null,
       action ? el('div', {}, [el('button', { class: 'btn btn-ghost btn-sm', type: 'button', text: action.label, onclick: action.onclick })]) : null
@@ -176,6 +175,8 @@
     SYSTEM_ADMIN: 'Pentadbir Sistem'
   };
 
+  var CATEGORY_LABELS = { GOVERNANCE: 'Tadbir urus', TRAINING: 'Latihan', COMMUNITY: 'Komuniti', EVENTS: 'Acara' };
+
   function errText(err) {
     if (err && typeof err === 'object') return safeText(err.message || err.details || err.hint || err.error_description, 'Ralat tidak diketahui');
     return safeText(err, 'Ralat tidak diketahui');
@@ -184,7 +185,7 @@
   var ui = {
     safeText: safeText, safeNum: safeNum, fmtMYR: fmtMYR, fmtDate: fmtDate, fmtDateTime: fmtDateTime,
     el: el, toast: toast, errText: errText, emptyState: emptyState, setBusy: setBusy, statusMeta: statusMeta, badge: badge,
-    ENTRY_LABELS: ENTRY_LABELS, ROLE_LABELS: ROLE_LABELS
+    ENTRY_LABELS: ENTRY_LABELS, ROLE_LABELS: ROLE_LABELS, CATEGORY_LABELS: CATEGORY_LABELS
   };
   KOMIB.ui = ui;
 
@@ -249,7 +250,8 @@
       tenant: {
         tenant_id: T, tenant_code: 'KOMIB', coop_name: 'Koperasi MIMOS Berhad',
         skm_reg_no: 'SKM-XXXX-XX', primary_hex: '#13165C', accent_hex: '#00A389',
-        tagline: 'Koperasi untuk warga MIMOS — Saham, Yuran & Tadbir Urus 7-ALK.', is_active: true
+        tagline: 'Koperasi untuk warga MIMOS — Saham, Yuran & Tadbir Urus 7-ALK.', is_active: true,
+        collections_open: true // demo: aliran resit boleh diuji; produksi lalai FALSE (migrasi 011)
       },
       members: [
         M('m-alk1', 'KMB-ALK-01', 'Ir. Dr. Nizar', 'Lembaga', 'ACTIVE', '2024-01-15', 'demo-user-chairman'),
@@ -341,6 +343,7 @@
             parsed.tenant.accent_hex = '#00A389';
           }
           if (!parsed.publicFiles) parsed.publicFiles = {};
+          if (parsed.tenant.collections_open === undefined) parsed.tenant.collections_open = true;
           if (!parsed.boardRoles.some(function (r) { return r.board_role === 'SYSTEM_ADMIN'; })) {
             parsed.boardRoles.push({ user_id: 'demo-user-sysadmin', tenant_id: parsed.tenant.tenant_id,
               display_name: 'SysAdmin KOMIB', board_role: 'SYSTEM_ADMIN', portfolio_title: 'Pentadbir Sistem' });
@@ -591,25 +594,29 @@
       return Promise.reject(new Error('Muat naik resit hanya tersedia selepas keahlian disahkan.'));
     }
     var path = 'receipts/' + profile.tenant_id + '/' + profile.member_id + '/' + Date.now() + '-' + safeFileName(file.name);
-    return clientRef.storage.from('komib-receipts').upload(path, file, {
-      contentType: mimeFor(file), cacheControl: '3600', upsert: false
-    }).then(function (r) {
-      if (r.error) throw r.error;
-      return clientRef.from('coop_financial_ledger').insert({
-        tenant_id: profile.tenant_id,
-        member_id: profile.member_id,
-        entry_type: entry.entry_type,
-        amount_myr: entry.amount_myr,
-        receipt_ref: entry.receipt_ref,
-        receipt_storage_path: path,
-        verification_status: 'PENDING_TREASURER'
-      }).then(function (r2) {
-        if (r2.error) {
-          // Jangan tinggalkan fail yatim jika baris lejar gagal dicipta.
-          return clientRef.storage.from('komib-receipts').remove([path]).then(
-            function () { throw r2.error; }, function () { throw r2.error; });
-        }
-        return r2.data;
+    // Penguatkuasa sebenar ialah polisi migrasi 011; semakan ini memberi mesej yang jelas.
+    return live.getTenant().then(function (tenant) {
+      if (!collectionsOpen(tenant)) throw new Error(COLLECTIONS_CLOSED_MSG);
+      return clientRef.storage.from('komib-receipts').upload(path, file, {
+        contentType: mimeFor(file), cacheControl: '3600', upsert: false
+      }).then(function (r) {
+        if (r.error) throw r.error;
+        return clientRef.from('coop_financial_ledger').insert({
+          tenant_id: profile.tenant_id,
+          member_id: profile.member_id,
+          entry_type: entry.entry_type,
+          amount_myr: entry.amount_myr,
+          receipt_ref: entry.receipt_ref,
+          receipt_storage_path: path,
+          verification_status: 'PENDING_TREASURER'
+        }).then(function (r2) {
+          if (r2.error) {
+            // Jangan tinggalkan fail yatim jika baris lejar gagal dicipta.
+            return clientRef.storage.from('komib-receipts').remove([path]).then(
+              function () { throw r2.error; }, function () { throw r2.error; });
+          }
+          return r2.data;
+        });
       });
     });
   };
@@ -741,6 +748,7 @@
         if (patch[k] !== undefined && patch[k] !== null) clean[k] = safeText(patch[k]).trim();
         if ((k === 'tagline' || k === 'skm_reg_no') && clean[k] === '') clean[k] = null;
       });
+      if (typeof patch.collections_open === 'boolean') clean.collections_open = patch.collections_open;
       if (clean.primary_hex && !/^#[0-9a-fA-F]{6}$/.test(clean.primary_hex)) throw new Error('Warna utama mesti format #RRGGBB.');
       if (clean.accent_hex && !/^#[0-9a-fA-F]{6}$/.test(clean.accent_hex)) throw new Error('Warna aksen mesti format #RRGGBB.');
       return clientRef.from('coop_tenants').update(clean).eq('tenant_id', tenant.tenant_id).select('tenant_id')
@@ -838,6 +846,14 @@
       if (event === 'SIGNED_IN' || event === 'SIGNED_OUT') cb(null);
     });
   };
+
+  /* Suis kutipan (coop_tenants.collections_open, migrasi 011). Tiada nilai = tertutup. */
+  var COLLECTIONS_CLOSED_MSG = 'Kutipan belum dibuka. Koperasi masih dalam proses pendaftaran, jadi jangan buat sebarang bayaran.';
+  function collectionsOpen(tenant) {
+    // Laman sebenar yang jatuh ke Mod Demo (SDK gagal) mesti kekal tertutup.
+    if (KOMIB.mode === 'demo' && KOMIB.envConfigured) return false;
+    return Boolean(tenant && tenant.collections_open === true);
+  }
 
   /* Siapa boleh memproses baris lejar (cermin polisi & trigger migrasi 010; dipakai oleh UI dan demo).
      Bendahari: semua kecuali rekod milik/ciptaan sendiri. Pengerusi/Timbalan: rekod Bendahari sahaja. */
@@ -941,6 +957,7 @@
         if (err) return reject(new Error(err));
         if (!profile) return reject(new Error('Profil ahli tidak dijumpai.'));
         if (profile.member_status !== 'ACTIVE') return reject(new Error('Muat naik resit hanya tersedia selepas keahlian disahkan.'));
+        if (!collectionsOpen(demoDb.tenant)) return reject(new Error('RLS: ' + COLLECTIONS_CLOSED_MSG));
         var path = 'receipts/' + profile.tenant_id + '/' + profile.member_id + '/' + Date.now() + '-' + safeFileName(file.name);
         demoDb.receiptFiles[path] = { name: file.name, size: file.size, type: file.type || 'application/octet-stream' };
         demoDb.ledger.unshift({
@@ -1098,6 +1115,7 @@
         ['coop_name', 'tagline', 'skm_reg_no', 'primary_hex', 'accent_hex'].forEach(function (k) {
           if (patch[k] !== undefined && patch[k] !== null) demoDb.tenant[k] = safeText(patch[k]).trim() || ((k === 'tagline' || k === 'skm_reg_no') ? null : demoDb.tenant[k]);
         });
+        if (typeof patch.collections_open === 'boolean') demoDb.tenant.collections_open = patch.collections_open;
         demoSave();
         resolve(demoDb.tenant);
       }, 150);
@@ -1271,6 +1289,7 @@
         listLedger: impl.listLedger,
         setLedgerStatus: impl.setLedgerStatus,
         ledgerApprovable: ledgerApprovable,
+        collectionsOpen: collectionsOpen,
         setAgmStatus: impl.setAgmStatus,
         listInquiries: impl.listInquiries,
         setInquiryStatus: impl.setInquiryStatus,

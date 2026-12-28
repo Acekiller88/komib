@@ -3,16 +3,22 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>KOMIB — Portal Koperasi MIMOS Berhad & Sistem 7-ALK</title>
-  <meta name="description" content="Portal rasmi Koperasi MIMOS Berhad (KOMIB): keahlian, lejar syer, galeri, laporan AGM dan konsol admin 7-ALK. White-label multi-tenant, dikuasakan Supabase." />
+  <title>KOMIB | Koperasi MIMOS Berhad</title>
+  <meta name="description" content="Portal Koperasi MIMOS Berhad (KOMIB). Semak status penubuhan, daftar minat keahlian dan log masuk ke portal ahli." />
   <meta name="theme-color" content="#13165C" />
-  <link rel="icon" type="image/png" href="icons/emblem-komib.png" />
-  <link rel="apple-touch-icon" href="icons/emblem-komib.png" />
+  <link rel="canonical" href="https://komib.vercel.app/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="ms_MY" />
+  <meta property="og:url" content="https://komib.vercel.app/" />
+  <meta property="og:title" content="KOMIB | Koperasi MIMOS Berhad" />
+  <meta property="og:description" content="Semak status penubuhan koperasi dan daftar minat keahlian. Tiada bayaran diperlukan buat masa ini." />
+  <meta property="og:image" content="https://komib.vercel.app/icons/icon-512.png" />
+  <link rel="icon" type="image/png" href="icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
   <link rel="manifest" href="manifest.webmanifest" />
-  <!-- Chart.js (versi pin) untuk carta kewangan Konsol 7-ALK -->
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.4/dist/chart.umd.min.js" defer></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&amp;family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;600&amp;display=swap" />
   <link rel="stylesheet" href="css/komib-theme.css" />
   <!-- Supabase JS v2 (versi pin tepat; CDN sandaran dimuatkan oleh supabase-client.js) -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0" defer></script>
@@ -32,31 +38,24 @@
 
   <div id="mode-banner" class="banner banner-demo" hidden></div>
 
-  <header class="site-header">
+  <header class="site-header" id="site-header">
     <div class="container header-inner">
       <a class="brand" href="#home">
-        <img class="brand-logo" src="icons/Logo_Rasmi_KOMIB_2026.png" alt="Logo Rasmi KOMIB 2026" />
-        <img class="brand-emblem" src="icons/emblem-komib.png" alt="Emblem KOMIB" />
+        <img class="brand-emblem" src="icons/emblem-komib-112.webp" width="40" height="40" alt="" />
         <span class="brand-text">
           <strong id="brand-name">Koperasi MIMOS Berhad</strong>
           <small id="brand-tagline">KOMIB</small>
         </span>
       </a>
-      <nav class="nav" aria-label="Navigasi utama">
-        <a href="#home">Utama</a>
-        <a href="#services">Perkhidmatan</a>
+      <button class="menu-toggle" id="menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button>
+      <nav class="nav" id="site-nav" aria-label="Navigasi utama">
+        <a href="#faq">Soalan lazim</a>
+        <a href="#services" id="nav-services" hidden>Perkhidmatan</a>
+        <a href="#gallery" id="nav-gallery" hidden>Galeri</a>
+        <a href="#agm" id="nav-agm" hidden>Laporan AGM</a>
         <a href="#knowledge">Pusat Ilmu AI</a>
-        <a href="#register">Keahlian</a>
-        <a href="#gallery">Galeri</a>
-        <a href="#agm">AGM</a>
-        <a href="#login">Log Masuk</a>
+        <a href="#inquiry">Pertanyaan</a>
       </nav>
-      <div class="theme-switcher" id="theme-switcher" role="group" aria-label="Tema white-label">
-        <span class="ts-label">TEMA</span>
-        <button class="theme-dot" type="button" data-theme-option="indigo" data-dot="indigo" aria-pressed="true" title="Indigo (KOMIB)"></button>
-        <button class="theme-dot" type="button" data-theme-option="emerald" data-dot="emerald" aria-pressed="false" title="Emerald"></button>
-        <button class="theme-dot" type="button" data-theme-option="royal" data-dot="royal" aria-pressed="false" title="Royal Blue"></button>
-      </div>
       <div id="nav-auth" class="nav-auth"></div>
     </div>
   </header>
@@ -67,173 +66,178 @@
     <section id="view-public" class="view">
 
       <section class="hero" id="home">
-        <div class="container">
-          <h1>Koperasi MIMOS Berhad<br />(KOMIB)</h1>
-          <p class="tagline" id="hero-tagline">Koperasi perkhidmatan dalam penubuhan — ilmu, bakat dan kerjasama.</p>
-          <div class="hero-chips">
-            <span class="hero-chip" id="brand-skm">Reg. SKM: [Belum Disahkan]</span>
-            <span class="hero-chip">Tadbir Urus Penubuhan</span>
-            <span class="hero-chip">Lejar Syer Digital</span>
-            <span class="hero-chip">White-Label Multi-Tenant</span>
+        <div class="container hero-grid">
+          <div>
+            <h1>Koperasi MIMOS Berhad</h1>
+            <p class="tagline" id="hero-tagline">Koperasi perkhidmatan untuk ilmu, bakat dan kerjasama warga MIMOS.</p>
+            <div class="hero-actions">
+              <a class="btn btn-primary btn-tactile" href="#register" id="hero-register">Daftar Minat</a>
+              <a class="btn btn-ghost btn-tactile" href="#faq">Baca soalan lazim</a>
+            </div>
+            <p class="hero-reg" id="brand-skm">No. pendaftaran SKM: Belum disahkan</p>
           </div>
-          <div class="hero-actions">
-            <a class="btn btn-primary btn-tactile" href="#register">Daftar Ahli</a>
-            <a class="btn btn-ghost btn-tactile" href="#services">Pertanyaan Perkhidmatan</a>
+          <!-- Status sebenar penubuhan: langkah 2 dan 3 dikemas kini oleh renderFormation(). -->
+          <aside class="formation" id="formation" aria-labelledby="formation-title">
+            <h2 id="formation-title">Status penubuhan</h2>
+            <ol>
+              <li class="is-done"><strong>Mesyuarat Agung Permulaan</strong><span>Selesai</span></li>
+              <li class="is-now" id="step-skm"><strong>Pendaftaran dengan SKM</strong><span id="step-skm-state">Dalam proses</span></li>
+              <li id="step-open"><strong>Penerimaan ahli dan syer</strong><span>Dibuka selepas kebenaran SKM</span></li>
+            </ol>
+          </aside>
+        </div>
+      </section>
+
+      <!-- Daftar minat / keahlian + soalan lazim -->
+      <section id="register" class="section container">
+        <div class="section-head">
+          <h2 id="register-title">Daftar Minat Keahlian</h2>
+          <p class="section-sub" id="register-sub-closed">Borang ini merekod minat anda sahaja. Ia <strong>bukan</strong> permohonan keahlian rasmi dan <strong>tiada bayaran diperlukan</strong>.</p>
+          <p class="section-sub" id="register-sub-open" hidden>Permohonan anda akan berstatus <strong>Menunggu Semakan</strong> sehingga disahkan oleh Setiausaha.</p>
+        </div>
+        <div class="register-grid">
+          <div class="card">
+            <form id="register-form" novalidate>
+              <div class="form-grid">
+                <div class="field full">
+                  <label class="label" for="reg-name">Nama penuh *</label>
+                  <input class="input" id="reg-name" name="full_name" type="text" required maxlength="120" autocomplete="name" />
+                </div>
+                <div class="field full">
+                  <label class="label" for="reg-dept">Unit atau jabatan</label>
+                  <input class="input" id="reg-dept" name="department_or_unit" type="text" maxlength="120" autocomplete="organization" placeholder="cth. Unit Teknologi" />
+                </div>
+                <div class="field">
+                  <label class="label" for="reg-email">Emel *</label>
+                  <input class="input" id="reg-email" name="email" type="email" required autocomplete="email" placeholder="nama@contoh.com" />
+                </div>
+                <div class="field">
+                  <label class="label" for="reg-password">Kata laluan *</label>
+                  <input class="input" id="reg-password" name="password" type="password" required minlength="8" autocomplete="new-password" aria-describedby="reg-password-hint" />
+                  <span class="hint" id="reg-password-hint">Sekurang-kurangnya 8 aksara. Digunakan untuk menyemak status anda.</span>
+                </div>
+                <div class="field full">
+                  <button class="btn btn-primary btn-tactile" type="submit" id="register-submit">Hantar Minat</button>
+                </div>
+              </div>
+              <p class="form-note">Kami hanya meminta nama, unit dan emel. Jangan masukkan nombor kad pengenalan atau akaun bank.</p>
+            </form>
+          </div>
+          <div id="faq" class="faq">
+            <h3>Soalan lazim</h3>
+            <div id="faq-closed">
+              <details open><summary>Adakah KOMIB sudah berdaftar?</summary><p id="faq-skm">Belum. Permohonan pendaftaran dengan Suruhanjaya Koperasi Malaysia (SKM) masih dalam proses. Status di halaman ini akan dikemas kini selepas pengesahan rasmi diterima.</p></details>
+              <details><summary>Perlukah saya membayar sekarang?</summary><p>Tidak. Jangan buat bayaran syer atau yuran kepada sesiapa atas nama KOMIB. Kutipan hanya bermula selepas kebenaran SKM, melalui saluran rasmi yang diumumkan di sini.</p></details>
+              <details><summary>Apa berlaku selepas saya mendaftar minat?</summary><p>Akaun anda dibuat dan minat anda direkodkan. Anda belum menjadi ahli. Log masuk bila-bila masa untuk menyemak status.</p></details>
+              <details><summary>Siapa yang layak menjadi ahli?</summary><p>Kelayakan muktamad ditetapkan dalam undang-undang kecil koperasi yang diluluskan. Butirannya akan diterbitkan apabila pendaftaran dibuka.</p></details>
+            </div>
+            <div id="faq-open" hidden>
+              <details open><summary>Bagaimana permohonan saya diproses?</summary><p>Setiausaha menyemak permohonan anda. Selepas disahkan, anda boleh menghantar resit bayaran melalui portal ahli untuk pengesahan Bendahari.</p></details>
+              <details><summary>Siapa yang layak menjadi ahli?</summary><p>Kelayakan ditetapkan dalam undang-undang kecil koperasi. Hubungi Setiausaha jika anda tidak pasti.</p></details>
+            </div>
           </div>
         </div>
       </section>
 
-      <!-- Perkhidmatan + pertanyaan -->
-      <section id="services" class="section container">
-        <div class="section-head">
-          <h2>Perkhidmatan Koperasi</h2>
-          <p class="section-sub">Bidang perkhidmatan yang sedang dirancang; pelaksanaan tertakluk kepada pendaftaran, kelulusan dan kesiapsiagaan operasi.</p>
-        </div>
-        <div class="grid-cards" id="services-grid">
-          <div class="skeleton skeleton-card" aria-hidden="true"></div><div class="skeleton skeleton-card" aria-hidden="true"></div><div class="skeleton skeleton-card" aria-hidden="true"></div><span class="sr-only" role="status">Memuatkan perkhidmatan…</span>
-        </div>
+      <!-- Tiga seksyen berikut disembunyikan sehingga ada kandungan diterbitkan (auth-guard.js). -->
+      <section id="services" class="section container" hidden>
+        <div class="section-head"><h2>Perkhidmatan koperasi</h2></div>
+        <div class="grid-cards" id="services-grid"></div>
+      </section>
 
-        <div class="card card-elevate" style="margin-top:26px">
-          <h3>Borang Pertanyaan Perkhidmatan (White-Label)</h3>
-          <p class="small muted">Organisasi berminat meniru sistem ini — hantar pertanyaan; tiada log masuk diperlukan.</p>
+      <section id="gallery" class="section container" hidden>
+        <div class="section-head"><h2>Galeri aktiviti</h2></div>
+        <div class="grid-cards" id="gallery-grid"></div>
+      </section>
+
+      <section id="agm" class="section container" hidden>
+        <div class="section-head">
+          <h2>Laporan mesyuarat agung tahunan</h2>
+          <p class="section-sub">Laporan yang telah diluluskan Lembaga atau diterima pakai oleh mesyuarat agung.</p>
+        </div>
+        <div class="agm-list" id="agm-list"></div>
+      </section>
+
+      <!-- Pusat Ilmu AI & Teknologi -->
+      <section id="knowledge" class="section container kh-section">
+        <div class="section-head">
+          <h2>Pusat Ilmu AI &amp; Teknologi</h2>
+          <p class="section-sub">Panduan ringkas tentang AI, pembangunan perisian, automasi dan keselamatan siber untuk kerja harian.</p>
+        </div>
+        <div class="kh-tools">
+          <div class="field"><label class="label" for="kh-search">Cari artikel</label><input id="kh-search" class="input" type="search" placeholder="cth. LLM, GitHub, phishing" /></div>
+          <div class="field"><label class="label" for="kh-category">Kategori</label><select id="kh-category" class="input"><option value="">Semua kategori</option></select></div>
+        </div>
+        <p class="small muted" id="kh-count" role="status"></p>
+        <div id="kh-articles" class="kh-grid"></div>
+        <button class="btn btn-ghost" id="kh-more" type="button" hidden>Tunjukkan semua artikel</button>
+        <details class="kh-fold"><summary>30 amalan ringkas teknologi dan AI</summary><ul id="kh-tips" class="kh-tips"></ul></details>
+        <details class="kh-fold"><summary>Soalan lazim tentang AI dan pembangunan digital</summary><div id="kh-faq" class="kh-faq"></div></details>
+        <p class="kh-disclaimer">Teknologi AI berubah dengan pantas. Rujuk dokumentasi rasmi penyedia sebelum membuat keputusan teknikal atau komersial, dan jangan masukkan maklumat sulit ke perkhidmatan AI tanpa kelulusan.</p>
+      </section>
+      <dialog id="kh-modal" class="kh-modal" aria-labelledby="kh-modal-title">
+        <button id="kh-modal-close" class="kh-modal-close" type="button" aria-label="Tutup artikel">×</button>
+        <div id="kh-modal-meta" class="kh-meta"></div><h2 id="kh-modal-title"></h2><div id="kh-modal-body" class="kh-article-body"></div>
+      </dialog>
+
+      <!-- Pertanyaan -->
+      <section id="inquiry" class="section container">
+        <div class="section-head">
+          <h2>Pertanyaan daripada organisasi</h2>
+          <p class="section-sub">Untuk koperasi atau organisasi yang berminat menggunakan sistem seperti ini. Anda tidak perlu log masuk.</p>
+        </div>
+        <div class="card form-card">
           <form id="inquiry-form" novalidate>
             <div class="form-grid">
               <div class="field">
-                <label class="label" for="inquiry-org">Nama Organisasi *</label>
-                <input class="input" id="inquiry-org" name="organization_name" type="text" required maxlength="120" placeholder="cth. Koperasi XYZ Berhad" />
+                <label class="label" for="inquiry-org">Nama organisasi *</label>
+                <input class="input" id="inquiry-org" name="organization_name" type="text" required maxlength="120" autocomplete="organization" placeholder="cth. Koperasi XYZ Berhad" />
               </div>
               <div class="field">
-                <label class="label" for="inquiry-person">Orang Hubungan *</label>
-                <input class="input" id="inquiry-person" name="contact_person" type="text" required maxlength="120" placeholder="Nama penuh" />
+                <label class="label" for="inquiry-person">Orang hubungan *</label>
+                <input class="input" id="inquiry-person" name="contact_person" type="text" required maxlength="120" autocomplete="name" />
               </div>
-              <div class="field">
-                <label class="label" for="inquiry-interest">Perkhidmatan Diminati *</label>
+              <div class="field full">
+                <label class="label" for="inquiry-interest">Perkara yang diminati *</label>
                 <select class="input" id="inquiry-interest" name="service_interest" required>
-                  <option value="White-Label Portal">White-Label Portal</option>
-                  <option value="Sistem Keahlian">Sistem Keahlian</option>
-                  <option value="Lejar Kewangan & Resit">Lejar Kewangan &amp; Resit</option>
-                  <option value="Laporan AGM Digital">Laporan AGM Digital</option>
+                  <option value="White-Label Portal">Portal untuk koperasi lain</option>
+                  <option value="Sistem Keahlian">Sistem keahlian</option>
+                  <option value="Lejar Kewangan &amp; Resit">Lejar kewangan dan resit</option>
+                  <option value="Laporan AGM Digital">Laporan AGM digital</option>
                 </select>
               </div>
               <div class="field full">
                 <label class="label" for="inquiry-notes">Nota</label>
-                <textarea class="input" id="inquiry-notes" name="notes" maxlength="500" placeholder="Ceritakan keperluan anda…"></textarea>
+                <textarea class="input" id="inquiry-notes" name="notes" maxlength="500" placeholder="Terangkan keperluan anda secara ringkas"></textarea>
               </div>
               <div class="field full">
-                <button class="btn btn-primary btn-tactile" type="submit">Hantar Pertanyaan</button>
+                <button class="btn btn-primary btn-tactile" type="submit">Hantar pertanyaan</button>
               </div>
             </div>
           </form>
         </div>
       </section>
 
-      <!-- Pendaftaran ahli -->
-      <section id="register" class="section container">
-        <div class="section-head">
-          <h2>Pendaftaran Ahli</h2>
-          <p class="section-sub">Permohonan anda akan berstatus <strong>Menunggu Semakan</strong> sehingga disahkan oleh Setiausaha 7-ALK.</p>
-        </div>
-        <div class="card card-elevate" style="max-width:640px">
-          <div class="login-brand">
-            <img src="icons/Logo_Rasmi_KOMIB_2026.png" alt="Logo Rasmi KOMIB 2026" />
-            <div class="small muted">Permohonan keahlian — disemak oleh Setiausaha 7-ALK</div>
-          </div>
-          <form id="register-form" novalidate>
-            <div class="form-grid">
-              <div class="field full">
-                <label class="label" for="reg-name">Nama Penuh *</label>
-                <input class="input" id="reg-name" name="full_name" type="text" required maxlength="120" autocomplete="name" placeholder="Nama penuh" />
-              </div>
-              <div class="field full">
-                <label class="label" for="reg-dept">Unit / Jabatan</label>
-                <input class="input" id="reg-dept" name="department_or_unit" type="text" maxlength="120" autocomplete="organization" placeholder="cth. Unit Teknologi" />
-              </div>
-              <div class="field">
-                <label class="label" for="reg-email">Emel *</label>
-                <input class="input" id="reg-email" name="email" type="email" required autocomplete="email" placeholder="nama@contoh.gov.my" />
-              </div>
-              <div class="field">
-                <label class="label" for="reg-password">Kata Laluan *</label>
-                <input class="input" id="reg-password" name="password" type="password" required minlength="8" autocomplete="new-password" placeholder="Min. 8 aksara" />
-              </div>
-              <div class="field full">
-                <button class="btn btn-primary btn-tactile" type="submit">Hantar Permohonan</button>
-              </div>
-            </div>
-            <p class="form-note" style="margin-top:14px">🔒 Privasi: kami <strong>tidak meminta</strong> No. Kad Pengenalan, nombor akaun bank atau sebarang maklumat PII sensitif dalam borang ini. Kata laluan anda diuruskan oleh Supabase Auth.</p>
-          </form>
-        </div>
-      </section>
-
-
-      <!-- PUSAT ILMU AI & TEKNOLOGI -->
-      <section id="knowledge" class="section container kh-section">
-        <div class="section-head">
-          <h2>Pusat Ilmu AI &amp; Teknologi</h2>
-          <p class="section-sub">Rujukan pembelajaran tentang kecerdasan buatan, pembangunan perisian, automasi dan keselamatan siber. Kandungan disediakan untuk tujuan pendidikan dan amalan kerja.</p>
-        </div>
-        <div class="kh-intro">
-          <div><span class="kh-eyebrow">FAHAMI · TEROKA · AMALKAN</span><h3>Ilmu teknologi untuk kerja yang lebih cekap dan selamat.</h3><p>Ikuti penerangan dan panduan praktikal daripada asas AI hingga pembangunan aplikasi serta perlindungan sistem digital.</p></div>
-          <div class="kh-intro-stat"><strong id="kh-count">15 artikel</strong><span>panduan untuk diterokai</span></div>
-        </div>
-        <div class="kh-tools">
-          <label class="sr-only" for="kh-search">Cari artikel</label><input id="kh-search" class="input" type="search" placeholder="Cari AI, LLM, CLI, GitHub, Vercel, agen atau keselamatan siber…" />
-          <label class="sr-only" for="kh-category">Tapis kategori</label><select id="kh-category" class="input"><option value="">Semua kategori</option></select>
-        </div>
-        <div id="kh-articles" class="kh-grid" aria-live="polite"></div>
-        <div class="kh-subhead"><div><span class="kh-eyebrow">AMALAN KESELAMATAN</span><h3>30 amalan ringkas teknologi dan AI</h3></div><p>Langkah praktikal untuk mengurangkan risiko dan meningkatkan mutu kerja digital.</p></div>
-        <ol id="kh-tips" class="kh-tips"></ol>
-        <div class="kh-subhead"><div><span class="kh-eyebrow">SOALAN LAZIM</span><h3>Soalan tentang AI dan pembangunan digital</h3></div><p>Jawapan ringkas untuk istilah dan amalan yang kerap digunakan.</p></div>
-        <div id="kh-faq" class="kh-faq"></div>
-        <p class="kh-disclaimer">Nota: Teknologi AI dan platform digital berubah dengan pantas. Nama model, ciri, harga, lesen dan had penggunaan boleh berubah. Rujuk dokumentasi rasmi penyedia sebelum membuat keputusan teknikal atau komersial. Jangan masukkan maklumat sulit ke perkhidmatan AI tanpa kelulusan.</p>
-      </section>
-      <div id="kh-modal" class="kh-modal" hidden role="dialog" aria-modal="true" aria-labelledby="kh-modal-title">
-        <div class="kh-modal-panel"><button id="kh-modal-close" class="kh-modal-close" type="button" aria-label="Tutup artikel">×</button><div id="kh-modal-meta" class="kh-meta"></div><h2 id="kh-modal-title"></h2><div id="kh-modal-body" class="kh-article-body"></div></div>
-      </div>
-
-      <!-- Galeri -->
-      <section id="gallery" class="section container">
-        <div class="section-head">
-          <h2>Galeri Aktiviti</h2>
-          <p class="section-sub">Imej dari bucket awam <span class="mono">komib-public-assets</span>.</p>
-        </div>
-        <div class="grid-cards" id="gallery-grid">
-          <div class="skeleton skeleton-card" aria-hidden="true"></div><div class="skeleton skeleton-card" aria-hidden="true"></div><div class="skeleton skeleton-card" aria-hidden="true"></div><span class="sr-only" role="status">Memuatkan galeri…</span>
-        </div>
-      </section>
-
-      <!-- AGM -->
-      <section id="agm" class="section container">
-        <div class="section-head">
-          <h2>Laporan Mesyuarat Agung Tahunan (AGM)</h2>
-          <p class="section-sub">Ruang laporan rasmi akan memaparkan dokumen yang telah diluluskan dan diterima pakai mengikut tatacara.</p>
-        </div>
-        <div class="agm-list" id="agm-list">
-          <div class="skeleton skeleton-line" aria-hidden="true"></div><div class="skeleton skeleton-line w60" aria-hidden="true"></div><span class="sr-only" role="status">Memuatkan laporan…</span>
-        </div>
-      </section>
-
-      <!-- Log masuk 3-tingkat -->
+      <!-- Log masuk -->
       <section id="login" class="section container">
         <div class="section-head">
-          <h2>Log Masuk</h2>
-          <p class="section-sub">Satu pintu untuk 3 peringkat: <strong>Ahli Koperasi</strong> (portal peribadi) dan <strong>7-ALK</strong> (konsol admin). Pelawat awam tidak perlu log masuk.</p>
+          <h2>Log masuk</h2>
+          <p class="section-sub">Untuk ahli, pendaftar minat dan Lembaga. Anda akan dibawa ke halaman yang sesuai dengan akaun anda.</p>
         </div>
-        <div class="card card-elevate login-card" style="max-width:520px">
+        <div class="card login-card">
           <div class="login-brand">
-            <img src="icons/Logo_Rasmi_KOMIB_2026.png" alt="Logo Rasmi KOMIB 2026" />
-            <div class="small muted">Log masuk 3-tingkat — Ahli &amp; 7-ALK</div>
+            <img src="icons/logo-komib-480.webp" width="153" height="67" loading="lazy" alt="Logo rasmi KOMIB" />
           </div>
           <form id="login-form" novalidate>
-            <div class="field" style="margin-bottom:12px">
+            <div class="field">
               <label class="label" for="login-email">Emel</label>
-              <input class="input" id="login-email" type="email" required autocomplete="username" placeholder="nama@contoh.gov.my" />
+              <input class="input" id="login-email" type="email" required autocomplete="username" />
             </div>
-            <div class="field" style="margin-bottom:16px">
-              <label class="label" for="login-password">Kata Laluan</label>
-              <input class="input" id="login-password" type="password" required autocomplete="current-password" placeholder="••••••••" />
+            <div class="field">
+              <label class="label" for="login-password">Kata laluan</label>
+              <input class="input" id="login-password" type="password" required autocomplete="current-password" />
             </div>
-            <button class="btn btn-primary btn-tactile btn-block" type="submit">Log Masuk</button>
+            <button class="btn btn-primary btn-tactile btn-block" type="submit">Log masuk</button>
           </form>
           <div id="login-demo-hint" hidden></div>
         </div>
@@ -244,7 +248,7 @@
     <section id="view-member" class="view" hidden>
       <div class="container section">
         <div class="card banner-demo" id="member-pending-banner" style="margin-bottom:18px">
-          ⏳ Permohonan keahlian anda sedang <strong>Menunggu Semakan</strong> oleh Setiausaha 7-ALK.
+          Permohonan keahlian anda sedang <strong>Menunggu Semakan</strong> oleh Setiausaha.
           Anda belum boleh memuat naik resit sehingga keahlian disahkan.
         </div>
 
@@ -253,8 +257,9 @@
             <div class="card card-elevate" id="member-profile"></div>
             <div class="card card-elevate" style="margin-top:18px">
               <h3>Muat Naik Resit</h3>
-              <p class="small muted">Resit syer/yuran ke bucket peribadi <span class="mono">komib-receipts</span> (PDF/JPG/PNG, maks 5 MB). Bendahari akan mengesahkan.</p>
-              <form id="receipt-form" novalidate>
+              <p id="receipt-closed"><strong>Kutipan belum dibuka.</strong> KOMIB masih dalam proses pendaftaran dengan SKM. Jangan buat sebarang bayaran syer atau yuran buat masa ini.</p>
+              <p class="small muted" id="receipt-help" hidden>Hantar resit syer atau yuran. Fail hanya boleh dilihat oleh anda dan Bendahari, yang akan mengesahkannya.</p>
+              <form id="receipt-form" novalidate hidden>
                 <div class="field" style="margin-bottom:10px">
                   <label class="label" for="receipt-type">Jenis Entri *</label>
                   <select class="input" id="receipt-type" required>
@@ -281,7 +286,7 @@
           </div>
 
           <div>
-            <h3>Lejar Syer Peribadi</h3>
+            <h3>Lejar syer anda</h3>
             <div class="table-wrap">
               <table class="table">
                 <thead>
@@ -294,7 +299,7 @@
                 </tbody>
               </table>
             </div>
-            <p class="hint" style="margin-top:10px">🔒 Lejar ini hanya boleh dilihat oleh anda dan 7-ALK (polisi RLS <span class="mono">ledger_member_read_own</span>). Resit yang masih menunggu boleh ditarik balik.</p>
+            <p class="hint" style="margin-top:10px">Lejar ini hanya boleh dilihat oleh anda dan Lembaga. Resit yang masih menunggu boleh ditarik balik.</p>
           </div>
         </div>
       </div>
@@ -304,24 +309,22 @@
     <section id="view-admin" class="view" hidden>
       <div class="container section">
         <div id="admin-forbidden" class="card forbidden" hidden>
-          <h2>403 — Akses Konsol Ditolak</h2>
-          <p>Akaun anda bukan ahli 7-ALK (tiada baris dalam <span class="mono">coop_board_roles</span>).
-          Hubungi Setiausaha untuk pemetaan peranan, atau log keluar dan gunakan portal ahli.</p>
+          <h2>Akaun ini tiada akses ke konsol Lembaga</h2>
+          <p>Hubungi Pentadbir Sistem jika anda memegang jawatan Lembaga, atau log keluar dan gunakan portal ahli.</p>
         </div>
 
         <div id="admin-console">
           <div class="admin-layout">
             <aside class="admin-side">
-              <img class="brand-logo" src="icons/Logo_Rasmi_KOMIB_2026.png" alt="Logo Rasmi KOMIB 2026" />
               <div id="admin-identity" class="admin-identity"></div>
-              <nav class="admin-nav" id="admin-tabs" role="tablist" aria-label="Navigasi Konsol 7-ALK">
-                <button role="tab" id="tabbtn-ringkasan" aria-controls="tab-ringkasan" class="tab-btn active" type="button" data-tab="ringkasan">📊 Ringkasan</button>
-                <button role="tab" id="tabbtn-ahli" aria-controls="tab-ahli" class="tab-btn" type="button" data-tab="ahli">👥 Ahli</button>
-                <button role="tab" id="tabbtn-lejar" aria-controls="tab-lejar" class="tab-btn" type="button" data-tab="lejar">🧾 Lejar &amp; Resit</button>
-                <button role="tab" id="tabbtn-agm" aria-controls="tab-agm" class="tab-btn" type="button" data-tab="agm">📄 Laporan AGM</button>
-                <button role="tab" id="tabbtn-galeri" aria-controls="tab-galeri" class="tab-btn" type="button" data-tab="galeri">🖼️ Galeri</button>
-                <button role="tab" id="tabbtn-kandungan" aria-controls="tab-kandungan" class="tab-btn" type="button" data-tab="kandungan">⚙️ Tetapan &amp; Kandungan</button>
-                <button role="tab" id="tabbtn-pertanyaan" aria-controls="tab-pertanyaan" class="tab-btn" type="button" data-tab="pertanyaan">✉️ Pertanyaan</button>
+              <nav class="admin-nav" id="admin-tabs" role="tablist" aria-label="Navigasi konsol Lembaga">
+                <button role="tab" id="tabbtn-ringkasan" aria-controls="tab-ringkasan" class="tab-btn active" type="button" data-tab="ringkasan">Ringkasan</button>
+                <button role="tab" id="tabbtn-ahli" aria-controls="tab-ahli" class="tab-btn" type="button" data-tab="ahli">Ahli</button>
+                <button role="tab" id="tabbtn-lejar" aria-controls="tab-lejar" class="tab-btn" type="button" data-tab="lejar">Lejar dan resit</button>
+                <button role="tab" id="tabbtn-agm" aria-controls="tab-agm" class="tab-btn" type="button" data-tab="agm">Laporan AGM</button>
+                <button role="tab" id="tabbtn-galeri" aria-controls="tab-galeri" class="tab-btn" type="button" data-tab="galeri">Galeri</button>
+                <button role="tab" id="tabbtn-kandungan" aria-controls="tab-kandungan" class="tab-btn" type="button" data-tab="kandungan">Tetapan</button>
+                <button role="tab" id="tabbtn-pertanyaan" aria-controls="tab-pertanyaan" class="tab-btn" type="button" data-tab="pertanyaan">Pertanyaan</button>
               </nav>
             </aside>
 
@@ -331,24 +334,23 @@
           <div class="tab-panel" role="tabpanel" aria-labelledby="tabbtn-ringkasan" id="tab-ringkasan">
             <div id="admin-summary"></div>
             <div class="card chart-card">
-              <h3>Ringkasan Kewangan (palet korporat)</h3>
+              <h3>Ringkasan kewangan</h3>
               <div class="chart-grid">
                 <div class="chart-box"><canvas id="chart-status" role="img" aria-label="Carta status resit"></canvas></div>
                 <div class="chart-box"><canvas id="chart-types" role="img" aria-label="Carta jumlah mengikut jenis entri"></canvas></div>
               </div>
-              <p class="hint" style="margin-top:8px">Dijana daripada lejar sebenar (RLS). Warna: Navy <span class="mono">#13165C</span> · Teal <span class="mono">#00A389</span> · Amber <span class="mono">#D97706</span> · Merah <span class="mono">#DC2626</span>.</p>
+              <p class="hint" style="margin-top:8px">Jumlah termasuk transaksi yang masih menunggu pengesahan. Transaksi ditolak tidak dikira.</p>
             </div>
             <div class="card" style="margin-top:6px">
-              <h3>Matriks Kuasa Anda (RBAC)</h3>
+              <h3>Tindakan yang dibenarkan untuk anda</h3>
               <ul class="power-list" id="power-list"></ul>
-              <p class="hint" style="margin-top:12px">Penguatkuasaan sebenar ialah RLS di Supabase — butang UI hanyalah lapisan pertama.</p>
             </div>
           </div>
 
           <!-- Ahli -->
           <div class="tab-panel" role="tabpanel" aria-labelledby="tabbtn-ahli" id="tab-ahli" hidden>
             <div class="banner banner-demo" id="members-note" style="margin-bottom:14px">
-              Pengesahan ahli (PENDING_REVIEW → ACTIVE) hanya untuk peranan <strong>SECRETARY (Setiausaha)</strong>.
+              Hanya <strong>Setiausaha</strong> boleh mengesahkan atau menolak permohonan.
             </div>
             <div class="table-wrap">
               <table class="table">
@@ -383,14 +385,14 @@
                 <tbody id="ledger-body"></tbody>
               </table>
             </div>
-            <p class="hint" style="margin-top:10px">Kelulusan resit (PENDING_TREASURER → VERIFIED / REJECTED) untuk <strong>Bendahari</strong>. Rekod milik atau ciptaan Bendahari memerlukan <strong>Pengerusi / Timbalan Pengerusi</strong>. Rekod yang sudah diproses dikunci.</p>
+            <p class="hint" style="margin-top:10px">Resit diluluskan oleh <strong>Bendahari</strong>. Rekod milik atau ciptaan Bendahari memerlukan <strong>Pengerusi / Timbalan Pengerusi</strong>. Rekod yang sudah diproses dikunci.</p>
           </div>
 
           <!-- AGM (CRUD kandungan + peralihan status) -->
           <div class="tab-panel" role="tabpanel" aria-labelledby="tabbtn-agm" id="tab-agm" hidden>
             <div class="card" style="margin-bottom:18px">
               <h3 id="agm-form-title">Tambah Laporan AGM</h3>
-              <p class="small muted">Laporan baharu bermula sebagai <strong>Draf</strong>. Fail PDF dimuat naik ke bucket awam <span class="mono">komib-public-assets</span> (≤ 10 MB). Penerbitan <span class="mono">AGM_ADOPTED</span> kekal eksklusif Setiausaha.</p>
+              <p class="small muted">Laporan baharu bermula sebagai <strong>Draf</strong>. Had fail 10 MB. <strong>Jangan muat naik dokumen sulit:</strong> fail boleh dibuka oleh sesiapa yang mempunyai pautan, walaupun laporan masih draf.</p>
               <form id="agm-form" novalidate>
                 <input type="hidden" id="agm-edit-id" />
                 <div class="form-grid">
@@ -427,14 +429,14 @@
                 <tbody id="agm-body"></tbody>
               </table>
             </div>
-            <p class="hint" style="margin-top:10px">"Lulus Lembaga" untuk semua 7-ALK; penerbitan <span class="mono">AGM_ADOPTED</span> hanya untuk <strong>SECRETARY</strong> — polisi RLS <span class="mono">agm_secretary_publish</span>.</p>
+            <p class="hint" style="margin-top:10px">Semua ahli Lembaga boleh meluluskan draf. Hanya <strong>Setiausaha</strong> boleh menerbitkan laporan selepas diterima pakai mesyuarat agung.</p>
           </div>
 
           <!-- Galeri (CRUD kandungan — semua 7-ALK) -->
           <div class="tab-panel" role="tabpanel" aria-labelledby="tabbtn-galeri" id="tab-galeri" hidden>
             <div class="card" style="margin-bottom:18px">
               <h3 id="gallery-form-title">Tambah Item Galeri</h3>
-              <p class="small muted">Imej dimuat naik ke bucket awam <span class="mono">komib-public-assets</span> (JPG/PNG/WEBP/SVG/PDF ≤ 10 MB). Tanpa fail, placeholder SVG dijana automatik. Item baharu bermula sebagai <strong>Draf</strong>.</p>
+              <p class="small muted">JPG, PNG, WEBP atau SVG, maksimum 10 MB. Item baharu bermula sebagai <strong>Draf</strong> sehingga anda menerbitkannya.</p>
               <form id="gallery-form" novalidate>
                 <input type="hidden" id="gallery-edit-id" />
                 <div class="form-grid">
@@ -445,10 +447,10 @@
                   <div class="field">
                     <label class="label" for="gallery-category">Kategori *</label>
                     <select class="input" id="gallery-category">
-                      <option value="GOVERNANCE">Governance</option>
-                      <option value="TRAINING">Training</option>
-                      <option value="COMMUNITY">Community</option>
-                      <option value="EVENTS">Events</option>
+                      <option value="GOVERNANCE">Tadbir urus</option>
+                      <option value="TRAINING">Latihan</option>
+                      <option value="COMMUNITY">Komuniti</option>
+                      <option value="EVENTS">Acara</option>
                     </select>
                   </div>
                   <div class="field">
@@ -478,14 +480,13 @@
           <!-- Tetapan & Kandungan (SYSTEM_ADMIN sahaja boleh ubahsuai) -->
           <div class="tab-panel" role="tabpanel" aria-labelledby="tabbtn-kandungan" id="tab-kandungan" hidden>
             <div class="banner banner-demo" id="sysadmin-note" hidden>
-              🔒 Tetapan portal &amp; katalog perkhidmatan hanya boleh diubahsuai oleh peranan
-              <strong>SYSTEM_ADMIN (Pentadbir Sistem)</strong> — polisi RLS <span class="mono">tenants_system_admin_manage</span> &amp; <span class="mono">services_system_admin_write</span>.
+              Hanya <strong>Pentadbir Sistem</strong> boleh mengubah tetapan portal dan katalog perkhidmatan.
             </div>
 
             <div id="sysadmin-only" hidden>
               <div class="card" style="margin-bottom:18px">
-                <h3>Tetapan Portal (White-Label)</h3>
-                <p class="small muted">Nama koperasi, tagline, no. pendaftaran SKM &amp; warna tema — dipaparkan serta-merta di header, hero &amp; footer selepas disimpan.</p>
+                <h3>Tetapan portal</h3>
+                <p class="small muted">Perubahan dipaparkan di halaman awam sebaik sahaja disimpan.</p>
                 <form id="settings-form" novalidate>
                   <div class="form-grid">
                     <div class="field">
@@ -506,13 +507,26 @@
                     </div>
                     <div class="field full">
                       <label class="label" for="set-tagline">Tagline</label>
-                      <textarea class="input" id="set-tagline" maxlength="200" placeholder="Tagline paparan hero…"></textarea>
+                      <textarea class="input" id="set-tagline" maxlength="200" placeholder="Satu ayat tentang koperasi untuk halaman utama"></textarea>
+                    </div>
+                    <div class="field full">
+                      <label class="label" style="display:flex;align-items:center;gap:8px" for="set-collections">
+                        <input type="checkbox" id="set-collections" style="width:24px;height:24px" /> Kutipan dibuka (selepas kebenaran SKM)
+                      </label>
+                      <p class="hint">Tertutup: ahli tidak boleh menghantar resit dan portal memaparkan "Daftar Minat". Perubahan ini direkod dalam audit.</p>
                     </div>
                     <div class="field full">
                       <button class="btn btn-primary btn-tactile" type="submit">Simpan Tetapan</button>
                     </div>
                   </div>
-                  <p class="hint" style="margin-top:10px">Warna hanya dipakai serta-merta jika pelawat belum memilih tema secara manual (Indigo/Emerald/Royal Blue). Boleh juga letak no. SKM sebenar di sini — [Belum Disahkan] diganti automatik.</p>
+                  <p class="hint" style="margin-top:10px">Isi no. SKM hanya selepas sijil rasmi diterima. Halaman awam akan menandakan pendaftaran SKM sebagai selesai.</p>
+                  <div class="theme-switcher" id="theme-switcher" role="group" aria-label="Pratonton tema pada peranti ini">
+                    <span class="ts-label">Pratonton tema (peranti ini sahaja)</span>
+                    <button class="theme-dot" type="button" data-theme-option="indigo" data-dot="indigo" aria-pressed="false" aria-label="KOMIB korporat"></button>
+                    <button class="theme-dot" type="button" data-theme-option="emerald" data-dot="emerald" aria-pressed="false" aria-label="Emerald"></button>
+                    <button class="theme-dot" type="button" data-theme-option="royal" data-dot="royal" aria-pressed="false" aria-label="Royal Blue"></button>
+                    <button class="btn btn-ghost btn-sm" type="button" data-theme-option="tenant">Guna warna koperasi</button>
+                  </div>
                 </form>
               </div>
 
@@ -523,7 +537,7 @@
                   <div class="form-grid">
                     <div class="field">
                       <label class="label" for="svc-title">Tajuk *</label>
-                      <input class="input" id="svc-title" type="text" required maxlength="80" placeholder="cth. Skim Pinjaman Ahli" />
+                      <input class="input" id="svc-title" type="text" required maxlength="80" placeholder="cth. Latihan koperasi" />
                     </div>
                     <div class="field">
                       <label class="label" for="svc-icon">Ikon (emoji)</label>
@@ -582,14 +596,10 @@
 
   <footer class="site-footer">
     <div class="container footer-inner">
-      <img class="brand-logo" src="icons/Logo_Rasmi_KOMIB_2026.png" alt="Logo Rasmi KOMIB 2026" />
-      <div style="flex:1;min-width:240px">
+      <img class="brand-logo" src="icons/logo-komib-480.webp" width="96" height="42" loading="lazy" alt="Logo rasmi KOMIB" />
+      <div class="footer-text">
         <strong id="footer-brand">Koperasi MIMOS Berhad (KOMIB)</strong>
-        <div class="small" id="footer-reg">Reg. SKM: [Belum Disahkan] · Entiti berasingan daripada MIMOS Academy Sdn. Bhd.</div>
-      </div>
-      <div class="small">
-        Portal &amp; Pengurusan 7-ALK · White-Label Cooperative SaaS · Dikuasakan oleh
-        <a href="https://supabase.com" target="_blank" rel="noopener">Supabase</a>
+        <div class="small" id="footer-reg">No. pendaftaran SKM: Belum disahkan. Entiti berasingan daripada MIMOS Academy Sdn. Bhd.</div>
       </div>
     </div>
   </footer>

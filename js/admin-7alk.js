@@ -72,13 +72,13 @@
     if (!host) return;
     host.textContent = '';
     var r = role();
-    var portfolio = r && r.portfolio_title && r.portfolio_title !== roleLabel() ? ' · ' + r.portfolio_title : '';
+    var portfolio = r && r.portfolio_title && r.portfolio_title !== roleLabel() ? ', ' + r.portfolio_title : '';
     host.append(
       el('div', { class: 'nav-user' }, [
         el('span', { class: 'stat-num', text: ui.safeText(r ? r.display_name : '') }),
         el('span', { class: 'badge badge-info', text: roleLabel() + portfolio })
       ]),
-      el('p', { class: 'small muted', text: 'Konsol 7-ALK · ' + ui.safeText((current.tenant && current.tenant.coop_name) || '') + ' — tindakan anda direkodkan (approved_by / verified_by).' })
+      el('p', { class: 'small muted', text: 'Kelulusan dan perubahan penting direkodkan atas nama anda.' })
     );
   }
 
@@ -123,8 +123,24 @@
 
   /* ------------------ Carta kewangan (Chart.js, palet korporat) ---------- */
 
+  /* Chart.js dimuat hanya apabila konsol dibuka; pelawat awam tidak memuat turunnya. */
+  var CHART_SRC = 'https://cdn.jsdelivr.net/npm/chart.js@4.6.4/dist/chart.umd.min.js';
+  function loadChartLib() {
+    if (document.querySelector('script[data-chartjs]')) return;
+    var s = document.createElement('script');
+    s.src = CHART_SRC; s.dataset.chartjs = '1';
+    s.onload = renderCharts;
+    s.onerror = function () {
+      s.remove();
+      document.querySelectorAll('.chart-box').forEach(function (b) {
+        b.textContent = ''; b.append(el('p', { class: 'load-error', text: 'Carta tidak dapat dimuatkan. Data dalam tab Lejar tidak terjejas.' }));
+      });
+    };
+    document.head.appendChild(s);
+  }
+
   function renderCharts() {
-    if (!window.Chart) return;
+    if (!window.Chart) { loadChartLib(); return; }
     var NAVY = CHART_COLORS.navy, TEAL = CHART_COLORS.teal, AMBER = CHART_COLORS.amber, RED = CHART_COLORS.red;
 
     var counts = { PENDING_TREASURER: 0, VERIFIED: 0, REJECTED: 0 };
@@ -193,7 +209,7 @@
     host.textContent = '';
     var stats = [
       { num: count(caches.members, function (m) { return m.member_status === 'ACTIVE'; }), label: 'Ahli Aktif' },
-      { num: count(caches.members, function (m) { return m.member_status === 'PENDING_REVIEW'; }), label: 'Menunggu Semakan (SU)' },
+      { num: count(caches.members, function (m) { return m.member_status === 'PENDING_REVIEW'; }), label: 'Menunggu semakan Setiausaha' },
       { num: count(caches.ledger, function (l) { return l.verification_status === 'PENDING_TREASURER'; }), label: 'Resit Menunggu Bendahari' },
       { num: count(caches.agm, function (a) { return a.approval_status === 'AGM_ADOPTED'; }), label: 'Laporan AGM Diterima Pakai' }
     ];
@@ -210,13 +226,13 @@
     if (power) {
       power.textContent = '';
       var items = [
-        { ok: hasRole('SECRETARY'), text: 'Sahkan ahli baharu (PENDING_REVIEW → ACTIVE) — Setiausaha sahaja' },
-        { ok: hasRole('TREASURER'), text: 'Lulus / tolak resit ahli, kecuali rekod sendiri — Bendahari sahaja' },
-        { ok: hasRole('CHAIRMAN') || hasRole('DEPUTY_CHAIRMAN'), text: 'Pelulus kedua untuk rekod milik atau ciptaan Bendahari — Pengerusi / Timbalan Pengerusi' },
-        { ok: hasRole('SECRETARY'), text: 'Terbitkan laporan AGM (AGM_ADOPTED) — Setiausaha sahaja' },
-        { ok: hasRole('TREASURER'), text: 'Eksport CSV lejar kewangan — Bendahari sahaja' },
-        { ok: isSysAdmin(), text: 'Ubahsuai tetapan portal (nama, SKM, warna white-label) & katalog perkhidmatan — Pentadbir Sistem sahaja' },
-        { ok: Boolean(role()), text: 'Baca & urus kandungan tenant (galeri, laporan AGM, pertanyaan) — semua 7-ALK' }
+        { ok: hasRole('SECRETARY'), text: 'Sahkan atau tolak permohonan ahli (Setiausaha)' },
+        { ok: hasRole('TREASURER'), text: 'Lulus atau tolak resit ahli, kecuali rekod sendiri (Bendahari)' },
+        { ok: hasRole('CHAIRMAN') || hasRole('DEPUTY_CHAIRMAN'), text: 'Luluskan rekod milik atau ciptaan Bendahari (Pengerusi atau Timbalan)' },
+        { ok: hasRole('SECRETARY'), text: 'Terbitkan laporan AGM (Setiausaha)' },
+        { ok: hasRole('TREASURER'), text: 'Eksport lejar ke CSV (Bendahari)' },
+        { ok: isSysAdmin(), text: 'Ubah tetapan portal dan katalog perkhidmatan (Pentadbir Sistem)' },
+        { ok: Boolean(role()), text: 'Urus galeri, draf laporan AGM dan pertanyaan (semua ahli Lembaga)' }
       ];
       items.forEach(function (i) {
         power.append(el('li', {}, [
@@ -275,7 +291,7 @@
       await reloadTab(renderMembers, renderSummary);
     } catch (err) {
       toast('Gagal mengemas kini ahli: ' + ui.errText(err) +
-        (hasRole('SECRETARY') ? '' : ' (RLS: hanya Setiausaha boleh sahkan ahli)'), 'err');
+        (hasRole('SECRETARY') ? '' : ' (hanya Setiausaha boleh mengesahkan ahli)'), 'err');
     }
   }
 
@@ -412,7 +428,7 @@
       if (a.approval_status === 'BOARD_APPROVED' && hasRole('SECRETARY')) {
         actions.append(el('button', { class: 'btn btn-ok btn-sm btn-tactile', type: 'button', text: 'Terbitkan (AGM)',
           onclick: function () {
-            if (window.confirm('Terbitkan "' + ui.safeText(a.title) + '" sebagai AGM_ADOPTED?')) setAgmStatus(a, 'AGM_ADOPTED');
+            if (window.confirm('Terbitkan "' + ui.safeText(a.title) + '" sebagai laporan yang diterima pakai mesyuarat agung? Laporan akan dikunci.')) setAgmStatus(a, 'AGM_ADOPTED');
           } }));
       }
       // Kandungan: edit meta & padam hanya untuk laporan yang belum diterima pakai AGM.
@@ -445,7 +461,7 @@
       await reloadTab(renderAgm, renderSummary);
     } catch (err) {
       toast('Gagal kemas kini AGM: ' + ui.errText(err) +
-        (status === 'AGM_ADOPTED' && !hasRole('SECRETARY') ? ' (RLS: hanya Setiausaha boleh terbitkan AGM)' : ''), 'err');
+        (status === 'AGM_ADOPTED' && !hasRole('SECRETARY') ? ' (hanya Setiausaha boleh menerbitkan laporan)' : ''), 'err');
     }
   }
 
@@ -476,8 +492,8 @@
         img,
         el('div', { class: 'gallery-body' }, [
           el('div', { class: 'gallery-meta' }, [
-            ui.badge(g.is_published ? 'VERIFIED' : 'DRAFT'),
-            el('span', { class: 'badge badge-info', text: ui.safeText(g.category) }),
+            el('span', { class: 'badge ' + (g.is_published ? 'badge-ok' : 'badge-mute'), text: g.is_published ? 'Diterbitkan' : 'Draf' }),
+            el('span', { class: 'badge badge-info', text: ui.CATEGORY_LABELS[g.category] || ui.safeText(g.category) }),
             el('span', { class: 'small muted', text: ui.fmtDate(g.event_date) })
           ]),
           el('h3', { text: g.title }),
@@ -699,6 +715,9 @@
     $('#set-name') && ($('#set-name').value = ui.safeText(t.coop_name));
     $('#set-skm') && ($('#set-skm').value = ui.safeText(t.skm_reg_no, ''));
     $('#set-tagline') && ($('#set-tagline').value = ui.safeText(t.tagline, ''));
+    // Kotak hanya aktif selepas migrasi 011 (lajur wujud pada tenant).
+    var gate = $('#set-collections');
+    if (gate) { gate.checked = KOMIB.api.collectionsOpen(t); gate.disabled = t.collections_open === undefined; }
     if ($('#set-primary') && /^#[0-9a-fA-F]{6}$/.test(ui.safeText(t.primary_hex))) $('#set-primary').value = t.primary_hex;
     if ($('#set-accent') && /^#[0-9a-fA-F]{6}$/.test(ui.safeText(t.accent_hex))) $('#set-accent').value = t.accent_hex;
   }
@@ -717,13 +736,22 @@
         accent_hex: $('#set-accent').value
       };
       if (!patch.coop_name) { toast('Nama koperasi diperlukan.', 'err'); return; }
+      var gate = $('#set-collections');
+      var wasOpen = KOMIB.api.collectionsOpen(current.tenant);
+      if (gate && !gate.disabled && gate.checked !== wasOpen) {
+        if (gate.checked && !window.confirm('Buka kutipan? Ahli aktif akan boleh menghantar resit bayaran. Teruskan hanya jika SKM telah memberi kebenaran bertulis.')) {
+          gate.checked = false;
+          return;
+        }
+        patch.collections_open = gate.checked;
+      }
       var btn = f.querySelector('button[type="submit"]');
       ui.setBusy(btn, true);
       try {
         await KOMIB.api.updateTenantSettings(patch);
         // Pakai warna tenant baru hanya jika pengguna belum pilih tema manual.
         try {
-          if (!window.localStorage.getItem('komib-theme') && KOMIB.whiteLabel) {
+          if (KOMIB.whiteLabel && !window.localStorage.getItem(KOMIB.whiteLabel.STORAGE_KEY)) {
             KOMIB.whiteLabel.applyTenantCustom(patch.primary_hex, patch.accent_hex);
           }
         } catch (e) { /* aba */ }
@@ -765,7 +793,7 @@
           el('div', { class: 'small muted', text: ui.safeText(s.description) })
         ]),
         el('td', { class: 'mono', text: ui.safeNum(s.sort_order) }),
-        el('td', {}, [ui.badge(s.is_active ? 'ACTIVE' : 'SUSPENDED')]),
+        el('td', {}, [el('span', { class: 'badge ' + (s.is_active ? 'badge-ok' : 'badge-mute'), text: s.is_active ? 'Dipaparkan' : 'Disembunyikan' })]),
         el('td', {}, [actions])
       ]));
     });
