@@ -277,7 +277,7 @@
       tenant: {
         tenant_id: T, tenant_code: 'KOMIB', coop_name: 'Koperasi MIMOS Berhad',
         skm_reg_no: 'SKM-XXXX-XX', primary_hex: '#13165C', accent_hex: '#00A389',
-        tagline: 'Koperasi untuk warga MIMOS — Saham, Yuran & Tadbir Urus 7-ALK.', is_active: true,
+        tagline: 'Koperasi perkhidmatan untuk ilmu, bakat dan kerjasama warga MIMOS.', is_active: true,
         collections_open: true // demo: aliran resit boleh diuji; produksi lalai FALSE (migrasi 011)
       },
       members: [
