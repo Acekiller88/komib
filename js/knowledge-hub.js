@@ -1,201 +1,179 @@
-/* KOMIB Knowledge Hub — editorial content, version 1.0
- * Kandungan pendidikan umum. Bukan nasihat kewangan/perundangan/cukai.
- * Fakta organisasi sensitif dikawal berasingan daripada kandungan editorial.
+/* Pusat Ilmu AI & Teknologi — Bahasa Melayu Malaysia
+ * Bahan pendidikan umum. Semak dokumentasi vendor bagi ciri, harga dan had terkini.
  */
 (function () {
   'use strict';
   var articles = [
-    {id:'koperasi-asas',cat:'Koperasi',title:'Koperasi: pemilikan bersama, manfaat bersama',read:'5 min',lead:'Koperasi ialah organisasi milik anggota yang dibentuk untuk memenuhi keperluan bersama melalui usaha ekonomi dan sosial.',body:[
-      ['Apa yang membezakan koperasi?', 'Anggota bukan sekadar pelanggan. Mereka ialah pemilik bersama yang menyertai koperasi melalui syer, menggunakan perkhidmatan dan mengambil bahagian dalam tadbir urus mengikut undang-undang kecil serta undang-undang berkaitan.'],
-      ['Prinsip penting', 'Koperasi mengamalkan keanggotaan sukarela dan terbuka, kawalan demokratik oleh anggota, penyertaan ekonomi anggota, autonomi, pendidikan, kerjasama antara koperasi serta keprihatinan terhadap komuniti.'],
-      ['Apa maknanya kepada anggota?', 'Anggota wajar memahami hak dan tanggungjawab, menyemak maklumat sebelum membuat keputusan, menghadiri mesyuarat, bertanya soalan dan menggunakan perkhidmatan secara bertanggungjawab.'],
-      ['Ingat', 'Manfaat koperasi bergantung pada penyertaan anggota, pengurusan berhemah dan pematuhan peraturan. Pulangan atau dividen tidak dijamin.']
+    {id:'pengenalan-ai-llm',cat:'Asas AI',title:'Memahami AI, model bahasa besar (LLM) dan AI generatif',read:'6 min',lead:'Kenali perbezaan antara kecerdasan buatan, AI generatif dan model bahasa besar sebelum memilih alat yang sesuai.',body:[
+      ['Apakah AI?', 'Kecerdasan buatan (AI) merujuk kepada sistem komputer yang melaksanakan tugasan yang lazimnya memerlukan kebolehan manusia, seperti memahami bahasa, mengenal pasti corak, membuat ramalan dan membantu membuat keputusan.'],
+      ['Apakah AI generatif?', 'AI generatif menghasilkan kandungan baharu seperti teks, imej, audio, video atau kod berdasarkan arahan dan konteks yang diberikan. Hasilnya perlu disemak kerana sistem boleh menghasilkan maklumat yang tidak tepat.'],
+      ['Apakah LLM?', 'Large Language Model (LLM) ialah model AI yang dilatih untuk memproses dan menjana bahasa. Ia boleh membantu menulis, meringkaskan, menterjemah, menjawab soalan dan menyokong kerja pengaturcaraan.'],
+      ['Bagaimana ketiga-tiganya berkait?', 'LLM ialah salah satu jenis model AI. AI generatif pula merangkumi pelbagai model yang menghasilkan kandungan, termasuk LLM, model imej dan model audio.'],
+      ['Perkara penting', 'LLM tidak memahami dunia seperti manusia. Jawapannya dijana berdasarkan corak dalam data latihan dan konteks. Semak fakta, tarikh, angka, sumber dan kod sebelum digunakan.']
     ]},
-    {id:'hak-tanggungjawab',cat:'Keahlian',title:'Hak dan tanggungjawab seorang anggota',read:'4 min',lead:'Keanggotaan yang bermakna bermula dengan memahami kedua-dua hak dan tanggungjawab.',body:[
-      ['Hak anggota', 'Hak lazim termasuk menerima maklumat yang dibenarkan, menghadiri mesyuarat, mengundi mengikut kelayakan dan undang-undang kecil, mengemukakan pandangan serta menikmati perkhidmatan yang disediakan. Semak UUK koperasi untuk hak khusus.'],
-      ['Tanggungjawab anggota', 'Mematuhi UUK dan keputusan sah, menjelaskan syer atau bayaran yang dipersetujui, mengemas kini maklumat, menjaga kerahsiaan, mengelakkan konflik kepentingan dan menggunakan kemudahan dengan beretika.'],
-      ['Amalan yang baik', 'Baca notis mesyuarat lebih awal, simpan resit dan rekod transaksi, gunakan saluran rasmi untuk pertanyaan dan dapatkan penjelasan bertulis jika sesuatu terma tidak jelas.']
+    {id:'senarai-llm',cat:'Asas AI',title:'Contoh model LLM dan penyedia yang wajar diketahui',read:'7 min',lead:'Ekosistem LLM merangkumi model komersial dan model terbuka. Nama serta keupayaannya berubah dari semasa ke semasa.',body:[
+      ['OpenAI', 'Keluarga GPT digunakan untuk tugasan bahasa, penaakulan, analisis dan pembangunan aplikasi. Pilihan model dan ciri berbeza mengikut produk serta API.'],
+      ['Google', 'Keluarga Gemini merangkumi model untuk tugasan teks, imej, audio, video dan konteks panjang, bergantung pada versi yang ditawarkan.'],
+      ['Anthropic', 'Keluarga Claude digunakan untuk penulisan, analisis dokumen, penaakulan dan tugasan pembangunan perisian.'],
+      ['Meta', 'Keluarga Llama menyediakan model yang boleh digunakan melalui pelbagai penyedia dan persekitaran. Lesen serta syarat penggunaan perlu disemak bagi setiap versi.'],
+      ['DeepSeek, Mistral dan Alibaba', 'DeepSeek, Mistral (Mistral/ Mixtral) dan Qwen ialah contoh keluarga model daripada penyedia lain. Ketersediaan, lesen, prestasi dan kaedah hos berbeza.'],
+      ['Cara memilih', 'Bandingkan ketepatan bagi tugasan sebenar, sokongan bahasa Melayu, kos penggunaan, kelajuan, had konteks, privasi, integrasi, lesen dan keperluan menjalankan model secara setempat. Jangan pilih berdasarkan penanda aras semata-mata.']
     ]},
-    {id:'syer-modal',cat:'Kewangan',title:'Memahami syer, modal dan yuran koperasi',read:'5 min',lead:'Syer ialah penyertaan modal anggota; yuran pula ialah bayaran yang mempunyai tujuan dan aturan tersendiri.',body:[
-      ['Syer bukan deposit bank', 'Syer mewakili kepentingan anggota dalam koperasi dan tertakluk kepada UUK serta undang-undang. Ia bukan akaun simpanan bank dan tidak semestinya boleh dikeluarkan serta-merta.'],
-      ['Bezakan jenis bayaran', 'Yuran masuk, syer minimum, caruman berkala dan bayaran perkhidmatan mempunyai tujuan berbeza. Pastikan nama transaksi, amaun, tarikh, kaedah bayaran dan bukti penerimaan direkodkan.'],
-      ['Sebelum membayar', 'Rujuk kadar yang diluluskan dan berkuat kuasa, saluran pembayaran rasmi serta arahan Bendahari. Jangan pindahkan wang ke akaun peribadi atau membuat bayaran berdasarkan mesej tidak disahkan.'],
-      ['Peringatan KOMIB', 'Amaun RM10 yuran masuk dan RM100 syer minimum ialah terma yang direkodkan dalam keputusan MAP yang dikongsi, tertakluk kepada pengesahan UUK akhir dan keperluan SKM. Jangan membuat kutipan sebelum kebenaran/pendaftaran yang diperlukan.']
+    {id:'pilih-model-ai',cat:'Asas AI',title:'Cara memilih model AI mengikut tugasan',read:'5 min',lead:'Model paling mahal atau paling baharu tidak semestinya pilihan terbaik untuk setiap kerja.',body:[
+      ['Tetapkan hasil yang diperlukan', 'Nyatakan sama ada tugasan memerlukan ringkasan, analisis, pengekstrakan data, penulisan, penghasilan kod, pemprosesan imej atau carian maklumat.'],
+      ['Uji dengan contoh sebenar', 'Sediakan set soalan dan dokumen yang mewakili kerja harian. Nilai ketepatan, konsistensi, mutu Bahasa Melayu, masa respons dan kemudahan semakan.'],
+      ['Nilai kos keseluruhan', 'Ambil kira kos input dan output, penggunaan alat tambahan, storan, pemprosesan, penyelenggaraan serta masa manusia untuk menyemak hasil.'],
+      ['Semak keselamatan dan privasi', 'Pastikan dasar penggunaan data, lokasi pemprosesan, tempoh penyimpanan dan kawalan akses sesuai dengan klasifikasi maklumat organisasi.'],
+      ['Buat keputusan berdasarkan bukti', 'Rekodkan keputusan ujian, kelemahan dan had penggunaan. Mulakan dengan projek rintis sebelum peluasan.']
     ]},
-    {id:'mesyuarat-agung',cat:'Tadbir Urus',title:'Mengapa Mesyuarat Agung penting?',read:'4 min',lead:'Mesyuarat Agung ialah ruang utama anggota meneliti prestasi dan menentukan hala tuju koperasi mengikut peraturan.',body:[
-      ['Fungsi mesyuarat', 'Mesyuarat membolehkan anggota meneliti laporan, penyata kewangan yang dibentangkan, pemilihan atau perkara tadbir urus, usul serta keputusan yang berada dalam bidang kuasa mesyuarat.'],
-      ['Persediaan anggota', 'Baca agenda dan dokumen sokongan, catat soalan, fahami istilah kewangan dan kemukakan pandangan dengan tertib. Jika tidak dapat hadir, semak aturan perwakilan atau ketidakhadiran dalam UUK.'],
-      ['Selepas mesyuarat', 'Minit yang disahkan menjadi rekod keputusan. Tindakan susulan perlu mempunyai pemilik, tarikh sasaran dan status. Draf minit tidak boleh dianggap keputusan muktamad.']
+    {id:'prompt-engineering',cat:'Penggunaan AI',title:'Menulis arahan (prompt) yang jelas dan berkesan',read:'5 min',lead:'Arahan yang baik menerangkan tugasan, konteks, format hasil dan batasan yang perlu dipatuhi.',body:[
+      ['Konteks', 'Terangkan latar tugasan, pembaca sasaran dan tujuan penggunaan hasil. Berikan maklumat yang mencukupi tanpa mendedahkan data sulit.'],
+      ['Tugasan', 'Gunakan kata kerja yang jelas seperti ringkaskan, bandingkan, kelaskan, semak, terangkan atau sediakan draf.'],
+      ['Format', 'Nyatakan bentuk hasil yang dikehendaki, contohnya jadual, senarai tindakan, memo, contoh kod atau ringkasan eksekutif.'],
+      ['Batasan', 'Tetapkan panjang, nada bahasa, sumber rujukan, perkara yang tidak boleh direka dan cara menandakan maklumat yang belum disahkan.'],
+      ['Semakan', 'Minta model menyenaraikan andaian, jurang maklumat dan perkara yang memerlukan pengesahan manusia. Ulang baik arahan berdasarkan hasil pertama.']
     ]},
-    {id:'peranan-alk',cat:'Tadbir Urus',title:'Peranan Lembaga: memimpin, memantau dan bertanggungjawab',read:'5 min',lead:'Lembaga mengarah dan memantau koperasi secara kolektif, dengan kuasa yang ditetapkan oleh undang-undang dan UUK.',body:[
-      ['Tanggungjawab kolektif', 'Keputusan Lembaga perlu dibuat melalui proses mesyuarat yang sah, direkodkan dan dipantau. Portfolio individu membantu pembahagian kerja tetapi tidak menggantikan kuasa kolektif.'],
-      ['Kawalan dan akauntabiliti', 'Lembaga perlu mengurus risiko, memastikan rekod tepat, mengawal konflik kepentingan, memantau prestasi dan memastikan operasi mematuhi peraturan.'],
-      ['Peranan bukan kuasa automatik', 'Jawatan portfolio seperti teknologi, pendidikan atau pembangunan perniagaan tidak dengan sendirinya memberikan kuasa meluluskan transaksi, mengakses data atau mengubah rekod. Akses sistem mesti mengikut matriks RBAC yang diluluskan.']
+    {id:'apa-itu-cli',cat:'Pembangunan Perisian',title:'Apa itu CLI dan mengapa pembangun menggunakannya?',read:'6 min',lead:'Command Line Interface (CLI) membolehkan pengguna mengawal komputer dan alat pembangunan melalui arahan teks.',body:[
+      ['Maksud CLI', 'CLI ialah antara muka yang menerima arahan teks. Pengguna menaip arahan pada terminal untuk mengurus fail, menjalankan program, memasang pakej atau berinteraksi dengan perkhidmatan.'],
+      ['CLI berbanding GUI', 'GUI menggunakan elemen visual seperti tetingkap dan butang. CLI lebih mudah diautomasi, diulang dan dimasukkan ke dalam skrip atau aliran kerja pembangunan.'],
+      ['Contoh alat', 'Git menyediakan arahan untuk kawalan versi. npm dan pnpm mengurus pakej JavaScript. Vercel CLI membantu mengurus projek dan deployment Vercel. GitHub CLI (gh) memudahkan urusan repositori dan pull request.'],
+      ['Arahan asas', 'Antara arahan lazim ialah pwd untuk melihat direktori semasa, ls untuk menyenaraikan fail, cd untuk menukar direktori dan git status untuk menyemak keadaan repositori.'],
+      ['Amaran keselamatan', 'Fahami arahan sebelum melaksanakannya. Berhati-hati dengan arahan yang memadam fail, mengubah kebenaran, memuat turun dan menjalankan skrip, atau menggunakan akses pentadbir.']
     ]},
-    {id:'integriti-data',cat:'Digital',title:'Keselamatan data: amalan mudah untuk semua pengguna',read:'4 min',lead:'Keselamatan sistem bukan tugas pentadbir sahaja. Setiap pengguna memainkan peranan.',body:[
-      ['Kata laluan dan sesi', 'Gunakan kata laluan unik, jangan berkongsi akaun, log keluar daripada peranti awam dan aktifkan pengesahan tambahan jika tersedia.'],
-      ['Data peribadi', 'Kongsi hanya maklumat yang diperlukan melalui saluran rasmi. Jangan muat naik kad pengenalan, butiran bank atau dokumen sulit jika tidak diminta secara sah.'],
-      ['Kenal pasti cubaan penipuan', 'Berhati-hati dengan pautan, lampiran, permintaan OTP dan arahan pindahan wang. Sahkan permintaan sensitif melalui saluran kedua yang diketahui.'],
-      ['Jika berlaku insiden', 'Laporkan segera kepada pentadbir sistem melalui saluran rasmi. Catat masa, paparan mesej dan tindakan yang telah dibuat; jangan padam bukti.']
+    {id:'ai-skills',cat:'AI & Automasi',title:'Apakah AI Skills dan bagaimana ia digunakan?',read:'6 min',lead:'AI Skills ialah set arahan dan bahan rujukan yang membantu agen melaksanakan tugasan khusus secara konsisten.',body:[
+      ['Konsep asas', 'Dalam sesetengah platform agen, skill ialah pakej arahan, prosedur dan bahan sokongan untuk tugasan tertentu. Contohnya, menyemak kod, menyediakan laporan atau memproses dokumen mengikut format organisasi.'],
+      ['Kandungan skill', 'Skill boleh mengandungi tujuan, langkah kerja, peraturan, contoh input dan output, templat serta rujukan. Sesetengah platform turut menyokong skrip atau alat khusus.'],
+      ['Bezakan skill dengan model', 'Model ialah enjin AI yang menjana respons. Skill pula membekalkan kaedah kerja dan konteks khusus. Skill tidak semestinya model baharu atau program yang berjalan sendiri.'],
+      ['Amalan pembangunan', 'Tulis arahan yang khusus, nyatakan had penggunaan, gunakan contoh yang mewakili kes sebenar dan uji dengan input biasa serta input luar jangka.'],
+      ['Kawalan keselamatan', 'Semak sumber skill sebelum memasangnya. Jangan jalankan skrip atau arahan yang tidak difahami dan jangan benarkan skill mengakses rahsia atau sistem tanpa keperluan yang sah.']
     ]},
-    {id:'ai-produktiviti',cat:'AI & Digital',title:'AI generatif di tempat kerja: guna dengan bijak',read:'6 min',lead:'AI boleh mempercepat kerja pengetahuan, tetapi outputnya perlu disemak manusia.',body:[
-      ['Sesuai untuk', 'Draf e-mel, ringkasan dokumen tidak sulit, rangka latihan, penjanaan idea, penjelasan konsep dan penukaran nota kepada senarai tindakan.'],
-      ['Jangan masukkan', 'Maklumat sulit organisasi, data peribadi, kata laluan, kod akses, maklumat kewangan dalaman atau dokumen terhad ke dalam perkhidmatan AI awam tanpa kelulusan.'],
-      ['Semak sebelum guna', 'Sahkan nama, tarikh, angka, petikan, rujukan dan andaian. Minta sumber, bandingkan dengan dokumen asal dan labelkan kandungan yang masih berupa cadangan.'],
-      ['Prompt yang baik', 'Nyatakan konteks, objektif, khalayak, format, batasan dan kriteria kejayaan. Berikan contoh gaya, tetapi elakkan data sensitif.']
+    {id:'ai-agent',cat:'AI & Automasi',title:'Apa itu AI Agent dan bagaimana ia berfungsi?',read:'7 min',lead:'AI Agent menggunakan model AI bersama arahan, konteks dan alat untuk menyelesaikan tugasan melalui beberapa langkah.',body:[
+      ['Komponen utama', 'Sebuah agen lazimnya mempunyai model, arahan atau objektif, konteks, memori kerja dan akses kepada alat seperti carian, pangkalan data atau sistem luaran. Reka bentuk sebenar berbeza mengikut platform.'],
+      ['Aliran kerja', 'Agen menerima matlamat, merancang langkah, menggunakan alat yang dibenarkan, menilai hasil dan menentukan tindakan seterusnya. Sesetengah tugasan memerlukan pengesahan manusia.'],
+      ['Contoh penggunaan', 'Agen boleh membantu mencari maklumat dalam dokumen, menyusun isu sokongan pelanggan, mencadangkan pembaikan kod atau menyediakan draf laporan daripada sumber yang dibenarkan.'],
+      ['Agen bukan pekerja tanpa had', 'Agen boleh tersilap, salah mentafsir arahan atau menggunakan alat secara tidak sesuai. Tetapkan skop, had tindakan, kebenaran minimum dan rekod audit.'],
+      ['Bila sesuai digunakan?', 'Gunakan agen apabila tugasan mempunyai beberapa langkah yang jelas dan alat yang diperlukan boleh dikawal. Untuk tugasan mudah, automasi biasa atau prompt tunggal mungkin lebih sesuai.']
     ]},
-    {id:'prompt-berkesan',cat:'AI & Digital',title:'Formula ringkas untuk menulis prompt AI yang berkesan',read:'4 min',lead:'Prompt yang jelas menghasilkan draf yang lebih relevan dan mudah disemak.',body:[
-      ['1. Peranan dan konteks', 'Terangkan peranan yang perlu dimainkan AI dan latar tugasan. Contoh: “Bertindak sebagai penyunting komunikasi korporat untuk pembaca umum.”'],
-      ['2. Tugasan dan hasil', 'Nyatakan tindakan serta hasil akhir: “Sediakan artikel 500 patah perkataan dengan tajuk, pengenalan, empat subtopik dan rumusan.”'],
-      ['3. Sempadan', 'Nyatakan perkara yang tidak boleh direka, istilah yang mesti dikekalkan, sumber yang boleh digunakan dan perkara yang perlu ditandakan untuk pengesahan.'],
-      ['4. Semakan', 'Minta AI menyenaraikan andaian, fakta yang belum disahkan dan soalan yang perlu dijawab sebelum penerbitan.']
+    {id:'multi-agent',cat:'AI & Automasi',title:'Sistem multi-agent: apabila beberapa agen bekerjasama',read:'7 min',lead:'Sistem multi-agent membahagikan tugasan kepada beberapa agen dengan peranan yang berbeza.',body:[
+      ['Konsep', 'Multi-agent system menggunakan dua atau lebih agen yang berinteraksi untuk mencapai matlamat. Setiap agen boleh mempunyai peranan, arahan, alat dan skop kerja tersendiri.'],
+      ['Contoh pembahagian tugas', 'Satu agen mencari sumber, agen kedua menganalisis maklumat, agen ketiga menyemak fakta dan agen penyelaras menyusun hasil akhir.'],
+      ['Kelebihan', 'Pendekatan ini boleh membantu memisahkan tugasan kompleks, menjalankan kerja secara selari dan menyediakan semakan silang.'],
+      ['Cabaran', 'Lebih banyak agen boleh meningkatkan kos, masa, penggunaan token, kerumitan penyelarasan dan risiko maklumat bercanggah. Bilangan agen bukan ukuran mutu sistem.'],
+      ['Reka bentuk yang baik', 'Tetapkan tanggungjawab yang tidak bertindih, format serahan yang jelas, sumber rujukan yang sama, had percubaan dan titik semakan manusia.']
     ]},
-    {id:'literasi-kewangan',cat:'Kewangan',title:'Asas literasi kewangan: aliran tunai sebelum komitmen',read:'5 min',lead:'Mengurus kewangan bermula dengan mengetahui ke mana wang masuk dan ke mana ia keluar.',body:[
-      ['Jejak aliran tunai', 'Catat pendapatan bersih, perbelanjaan tetap, perbelanjaan berubah dan komitmen hutang. Semak transaksi secara berkala untuk mengenal pasti corak.'],
-      ['Bina dana kecemasan', 'Tetapkan sasaran simpanan yang realistik mengikut keadaan isi rumah. Simpanan kecemasan perlu mudah dicapai dan berasingan daripada wang perbelanjaan harian.'],
-      ['Berhati-hati dengan hutang', 'Bandingkan jumlah kos pembiayaan, kadar, tempoh, caj dan kemampuan bayaran. Jangan menilai kemampuan hanya berdasarkan ansuran bulanan.'],
-      ['Dapatkan bantuan', 'Untuk keputusan kewangan peribadi yang kompleks, rujuk penasihat berkelayakan dan sumber rasmi. Artikel ini bersifat pendidikan umum, bukan nasihat kewangan.']
+    {id:'github-asas',cat:'Pembangunan Perisian',title:'Git dan GitHub: asas kawalan versi untuk projek digital',read:'7 min',lead:'Git merekod perubahan kod, manakala GitHub menyediakan platform untuk menyimpan repositori dan bekerjasama.',body:[
+      ['Apa itu Git?', 'Git ialah sistem kawalan versi teragih. Ia merekod perubahan fail supaya pembangun boleh menjejak sejarah, membandingkan versi dan kembali kepada keadaan terdahulu.'],
+      ['Apa itu GitHub?', 'GitHub ialah platform hos repositori Git dengan ciri kerjasama seperti isu, pull request, semakan kod, projek dan automasi GitHub Actions.'],
+      ['Istilah penting', 'Repository ialah tempat menyimpan projek. Commit ialah rekod perubahan. Branch ialah cabang kerja. Pull request ialah cadangan menggabungkan perubahan untuk disemak. Merge menggabungkan perubahan ke cabang sasaran.'],
+      ['Aliran kerja lazim', 'Pembangun membuat branch, mengubah kod, menjalankan ujian, membuat commit dan membuka pull request. Rakan sepasukan menyemak perubahan sebelum ia digabungkan.'],
+      ['Keselamatan repositori', 'Jangan masukkan API key, kata laluan atau fail rahsia ke repositori. Gunakan secret management, semak kebergantungan dan aktifkan perlindungan branch serta semakan kod mengikut keperluan.']
     ]},
-    {id:'perolehan-telus',cat:'Pengurusan',title:'Perolehan telus dan pengurusan konflik kepentingan',read:'5 min',lead:'Keputusan perolehan yang baik melindungi wang koperasi dan kepercayaan anggota.',body:[
-      ['Keperluan yang jelas', 'Dokumentasikan spesifikasi, tujuan, bajet dan kriteria penilaian sebelum meminta tawaran. Elakkan spesifikasi yang sengaja menyebelahi pembekal tertentu.'],
-      ['Persaingan dan rekod', 'Dapatkan sebut harga mengikut polisi yang berkuat kuasa, bandingkan kos keseluruhan, kualiti, tempoh dan risiko. Simpan justifikasi pemilihan.'],
-      ['Konflik kepentingan', 'Individu yang mempunyai hubungan peribadi atau kepentingan dengan pembekal hendaklah membuat pengisytiharan dan menarik diri daripada penilaian/keputusan apabila perlu.'],
-      ['Kelulusan', 'Pastikan kelulusan dibuat oleh pihak berkuasa yang betul dan direkodkan sebelum komitmen dibuat.']
+    {id:'vercel-deploy',cat:'Pembangunan Perisian',title:'Deployment aplikasi menggunakan Vercel',read:'6 min',lead:'Vercel memudahkan penerbitan aplikasi web dan menyediakan aliran kerja deployment yang berkait dengan Git.',body:[
+      ['Apa itu deployment?', 'Deployment ialah proses menerbitkan aplikasi supaya boleh diakses melalui persekitaran tertentu. Ia lazimnya melibatkan binaan aplikasi, konfigurasi, hos dan domain.'],
+      ['Peranan Vercel', 'Vercel menyediakan platform untuk membina dan menerbitkan aplikasi web. Ia menyokong integrasi repositori, deployment preview, domain, pemboleh ubah persekitaran dan fungsi pelayan mengikut rangka kerja serta pelan.'],
+      ['Aliran kerja Git', 'Apabila repositori disambungkan, perubahan pada branch boleh menghasilkan deployment preview. Perubahan pada branch produksi yang ditetapkan boleh mencetuskan deployment produksi. Tetapan sebenar bergantung pada konfigurasi projek.'],
+      ['Environment variables', 'Simpan konfigurasi dan rahsia di bahagian tetapan persekitaran Vercel. Bezakan nilai Development, Preview dan Production. Jangan letakkan rahsia dalam kod frontend atau repositori.'],
+      ['Semakan sebelum penerbitan', 'Uji preview, semak log binaan, pastikan pemboleh ubah persekitaran betul, uji fungsi utama dan sediakan kaedah rollback jika berlaku masalah.']
     ]},
-    {id:'pengurusan-projek',cat:'Produktiviti',title:'Mengurus projek kecil dengan papan tindakan 5 perkara',read:'4 min',lead:'Projek yang tersusun mempunyai hasil yang jelas, pemilik, tarikh dan ukuran kejayaan.',body:[
-      ['Hasil', 'Tulis satu ayat yang menerangkan hasil akhir yang boleh diperiksa.'],
-      ['Pemilik', 'Setiap tindakan utama perlu mempunyai seorang pemilik yang bertanggungjawab, walaupun ramai membantu.'],
-      ['Tarikh', 'Tetapkan tarikh sasaran yang realistik dan titik semakan di tengah jalan.'],
-      ['Status dan halangan', 'Gunakan status Ringkas: Belum Mula, Sedang Berjalan, Menunggu, Selesai. Rekod halangan serta bantuan yang diperlukan.'],
-      ['Penutupan', 'Sahkan hasil, simpan dokumen, catat pembelajaran dan tutup tindakan secara rasmi.']
+    {id:'cicd',cat:'Pembangunan Perisian',title:'CI/CD: automasi ujian dan penerbitan perisian',read:'6 min',lead:'CI/CD membantu pasukan mengesan masalah lebih awal dan menerbitkan perubahan dengan proses yang konsisten.',body:[
+      ['Continuous Integration (CI)', 'CI menggabungkan perubahan kod secara kerap dan menjalankan semakan automatik seperti ujian, linting, analisis statik dan binaan.'],
+      ['Continuous Delivery dan Deployment', 'Continuous Delivery memastikan perubahan yang lulus semakan sedia diterbitkan. Continuous Deployment pula menerbitkan perubahan secara automatik apabila syarat ditetapkan dipenuhi.'],
+      ['Contoh aliran', 'Pembangun membuka pull request. Pipeline menjalankan ujian dan binaan. Selepas semakan serta kelulusan, perubahan digabungkan dan deployment dibuat ke persekitaran sasaran.'],
+      ['Kawalan penting', 'Gunakan perlindungan branch, secret yang disimpan dengan selamat, akses minimum, ujian automatik dan kelulusan untuk perubahan berisiko tinggi.'],
+      ['Manfaat', 'CI/CD mengurangkan kerja manual berulang, meningkatkan kebolehkesanan dan membantu pasukan mengesan ralat sebelum aplikasi digunakan pengguna.']
     ]},
-    {id:'pembelajaran-sepanjang-hayat',cat:'Bakat',title:'Pembelajaran sepanjang hayat dalam era semikonduktor dan AI',read:'5 min',lead:'Kemahiran teknikal berubah pantas; pembelajaran berterusan membantu tenaga kerja kekal relevan.',body:[
-      ['Gabungkan asas dan amali', 'Kukuhkan matematik, sains, pemikiran komputasional, keselamatan dan komunikasi. Kemudian bina pengalaman melalui projek, simulasi atau tugasan praktikal.'],
-      ['Bina portfolio', 'Simpan hasil kerja yang tidak sulit: projek, kod contoh, laporan, pembentangan atau refleksi pembelajaran. Terangkan masalah, proses dan hasil.'],
-      ['Kemahiran silang', 'Selain kemahiran teknikal, latih komunikasi, kerja berpasukan, penyelesaian masalah, dokumentasi dan etika profesional.'],
-      ['Pelan 90 hari', 'Pilih satu kemahiran, tetapkan hasil pembelajaran, jadual mingguan, projek mini dan cara menilai kemajuan.']
+    {id:'ancaman-siber-ai',cat:'Keselamatan Siber',title:'Ancaman siber yang dipertingkatkan dengan AI',read:'7 min',lead:'AI boleh digunakan untuk tujuan pertahanan, tetapi turut memudahkan penjenayah menghasilkan serangan yang lebih meyakinkan.',body:[
+      ['Phishing yang lebih meyakinkan', 'Penyerang boleh menggunakan AI untuk menghasilkan e-mel, mesej dan laman palsu dengan bahasa yang kemas serta disesuaikan kepada sasaran. Jangan bergantung pada kesalahan ejaan untuk mengenal pasti penipuan.'],
+      ['Deepfake suara dan video', 'Audio atau video sintetik boleh menyamar sebagai individu yang dikenali. Sahkan arahan sensitif seperti pindahan wang atau perkongsian akses melalui saluran kedua yang telah ditetapkan.'],
+      ['Automasi serangan', 'AI boleh membantu penyerang menyelidik sasaran, menghasilkan variasi mesej dan mempercepat kerja tertentu. Organisasi perlu mengukuhkan pemantauan, tampalan keselamatan dan kawalan identiti.'],
+      ['Penyalahgunaan kod', 'Model AI boleh membantu menghasilkan kod yang tidak selamat atau digunakan untuk tujuan berniat jahat. Semak kod, uji dalam persekitaran terkawal dan gunakan alat keselamatan sebelum penerbitan.'],
+      ['Langkah perlindungan', 'Aktifkan MFA, gunakan pengurus kata laluan, kemas kini perisian, hadkan akses, buat sandaran dan latih warga kerja mengenal pasti permintaan luar biasa. Laporkan insiden dengan segera.']
     ]},
-    {id:'komunikasi-profesional',cat:'Kerjaya',title:'Komunikasi profesional: jelas, ringkas dan boleh diambil tindakan',read:'4 min',lead:'Komunikasi yang baik mengurangkan salah faham dan mempercepat keputusan.',body:[
-      ['Mulakan dengan tujuan', 'Letakkan perkara yang diperlukan di awal mesej: makluman, keputusan, tindakan atau kelulusan.'],
-      ['Susun maklumat', 'Gunakan tajuk yang khusus, perenggan pendek, senarai bernombor untuk tindakan dan tarikh dalam format yang tidak mengelirukan.'],
-      ['Nyatakan pemilik dan tarikh', 'Jika meminta tindakan, sebut siapa perlu melakukan apa dan bila. Bezakan tarikh cadangan daripada tarikh akhir yang telah diluluskan.'],
-      ['Semak nada dan kerahsiaan', 'Kekalkan nada hormat, elakkan andaian tentang niat orang lain dan pastikan penerima memang berhak menerima maklumat tersebut.']
+    {id:'prompt-injection',cat:'Keselamatan Siber',title:'Prompt injection dan risiko keselamatan aplikasi AI',read:'7 min',lead:'Prompt injection berlaku apabila input berniat jahat cuba mempengaruhi model supaya mengabaikan arahan atau mendedahkan maklumat.',body:[
+      ['Bagaimana ia berlaku?', 'Arahan berniat jahat boleh dimasukkan terus oleh pengguna atau disembunyikan dalam kandungan luaran seperti laman web, e-mel dan dokumen yang dibaca oleh aplikasi AI.'],
+      ['Risiko kepada agen', 'Jika agen mempunyai akses kepada e-mel, fail, pangkalan data atau alat lain, arahan berniat jahat mungkin cuba memujuk agen menjalankan tindakan yang tidak sepatutnya.'],
+      ['Jangan anggap kandungan sebagai arahan', 'Aplikasi perlu membezakan arahan sistem yang dipercayai daripada kandungan pengguna dan sumber luaran. Kandungan yang dibaca perlu dianggap sebagai data, bukan arahan berkuasa.'],
+      ['Kawalan teknikal', 'Hadkan akses alat, gunakan kebenaran minimum, asingkan rahsia, sahkan parameter, tapis tindakan berisiko dan minta kelulusan manusia sebelum tindakan penting.'],
+      ['Ujian keselamatan', 'Uji dengan input adversarial, dokumen yang mengandungi arahan tersembunyi dan cubaan mendapatkan data yang tidak dibenarkan. Rekodkan keputusan serta baiki kelemahan secara berterusan.']
     ]},
-    {id:'mesyuarat-berkesan',cat:'Produktiviti',title:'Mesyuarat berkesan: agenda, keputusan dan tindakan',read:'4 min',lead:'Mesyuarat bukan sekadar perbincangan; ia perlu menghasilkan keputusan atau tindakan yang jelas.',body:[
-      ['Sebelum', 'Edarkan tujuan, agenda, masa dan bahan bacaan lebih awal. Tentukan siapa mempengerusikan dan siapa merekod.'],
-      ['Semasa', 'Kekal pada agenda, bezakan fakta daripada pandangan, catat keputusan dan rekod isu yang perlu dibawa ke peringkat lain.'],
-      ['Selepas', 'Edarkan draf minit mengikut tatacara, senaraikan tindakan dengan pemilik dan tarikh, kemudian pantau sehingga selesai.']
+    {id:'privasi-data-ai',cat:'Keselamatan Siber',title:'Privasi dan pengendalian data apabila menggunakan AI',read:'5 min',lead:'Maklumat yang dimasukkan ke dalam perkhidmatan AI perlu dikendalikan mengikut dasar organisasi dan tahap kerahsiaan.',body:[
+      ['Kenal pasti jenis data', 'Bezakan maklumat awam, dalaman, sulit dan data peribadi. Setiap kategori mungkin memerlukan kawalan serta kelulusan yang berbeza.'],
+      ['Kurangkan data', 'Masukkan hanya maklumat yang diperlukan untuk tugasan. Gunakan data contoh atau nyahpengenalan apabila boleh.'],
+      ['Semak terma penyedia', 'Teliti dasar penyimpanan, penggunaan untuk latihan, lokasi pemprosesan, kawalan pemadaman dan pilihan privasi bagi produk atau pelan yang digunakan.'],
+      ['Lindungi akaun', 'Gunakan pengesahan berbilang faktor, akaun organisasi yang diuruskan, akses minimum dan proses keluar pengguna.'],
+      ['Tanggungjawab pengguna', 'Jangan masukkan kata laluan, kunci API, maklumat pelanggan atau dokumen sulit ke alat awam tanpa kebenaran yang sewajarnya. Semak output sebelum dikongsi.']
     ]},
-    {id:'perkhidmatan-digital',cat:'Digital',title:'Reka bentuk perkhidmatan digital yang mesra pengguna',read:'5 min',lead:'Perkhidmatan digital yang baik memudahkan urusan sebenar, bukan sekadar menambah paparan.',body:[
-      ['Mulakan dengan pengguna', 'Kenal pasti siapa pengguna, apa urusan yang ingin diselesaikan, halangan yang dihadapi dan maklumat yang benar-benar diperlukan.'],
-      ['Kurangkan langkah', 'Gunakan bahasa mudah, label yang konsisten, borang ringkas, mesej ralat yang membantu dan paparan mesra telefon.'],
-      ['Aksesibiliti', 'Pastikan kontras warna, saiz teks, navigasi papan kekunci, label borang dan teks alternatif imej memadai.'],
-      ['Uji sebelum lancar', 'Uji dengan pengguna sebenar, peranti berbeza, sambungan perlahan dan kes ralat. Ukur kejayaan melalui kadar tugasan selesai dan maklum balas.']
-    ]},
-    {id:'etika-profesional',cat:'Kerjaya',title:'Etika profesional dan kepercayaan dalam komuniti kerja',read:'4 min',lead:'Kepercayaan dibina melalui konsistensi, ketelusan dan tanggungjawab.',body:[
-      ['Amanah', 'Gunakan sumber organisasi untuk tujuan yang dibenarkan dan rekodkan urusan secara tepat.'],
-      ['Hormat', 'Dengar pandangan berbeza, elakkan diskriminasi dan jaga komunikasi walaupun ketika tidak bersetuju.'],
-      ['Integriti maklumat', 'Jangan ubah angka, menyembunyikan risiko atau menyampaikan draf sebagai keputusan yang telah diluluskan.'],
-      ['Tanggungjawab', 'Akui kesilapan, laporkan isu lebih awal dan lengkapkan tindakan yang telah dipersetujui.']
-    ]},
-    {id:'pengurusan-risiko',cat:'Pengurusan',title:'Pengurusan risiko untuk organisasi kecil',read:'5 min',lead:'Risiko boleh diurus dengan proses yang mudah dan konsisten.',body:[
-      ['Kenal pasti', 'Senaraikan perkara yang boleh menghalang objektif: kewangan, operasi, pematuhan, reputasi, keselamatan data dan kebergantungan kepada individu.'],
-      ['Nilai', 'Anggarkan kebarangkalian dan kesan secara kualitatif. Utamakan risiko yang boleh memberi kesan besar atau memerlukan tindakan segera.'],
-      ['Tindakan kawalan', 'Tetapkan langkah pencegahan, pelan tindak balas, pemilik risiko dan tarikh semakan.'],
-      ['Pantau', 'Kemas kini daftar risiko apabila keadaan berubah dan laporkan isu material kepada pihak berkuasa organisasi.']
-    ]},
-    {id:'mesra-alam',cat:'Komuniti',title:'Amalan pejabat lestari yang boleh dimulakan hari ini',read:'3 min',lead:'Perubahan kecil yang konsisten boleh mengurangkan pembaziran dan kos operasi.',body:[
-      ['Kurangkan pembaziran', 'Gunakan dokumen digital apabila sesuai, cetak dua muka jika perlu dan elakkan cetakan berlebihan.'],
-      ['Gunakan tenaga secara berhemah', 'Matikan peralatan apabila tidak digunakan dan manfaatkan tetapan penjimatan tenaga.'],
-      ['Beli dengan bertanggungjawab', 'Pertimbangkan ketahanan, kebolehbaikan, kecekapan tenaga dan kos sepanjang hayat produk.'],
-      ['Ukur kemajuan', 'Pilih satu ukuran mudah seperti penggunaan kertas, penggunaan elektrik atau jumlah bahan yang dikitar semula.']
+    {id:'semak-output-ai',cat:'Penggunaan AI',title:'Cara menyemak fakta dan hasil kerja yang dijana AI',read:'5 min',lead:'Output AI ialah bahan untuk dinilai, bukan bukti bahawa sesuatu maklumat itu benar.',body:[
+      ['Semak sumber asal', 'Buka dokumen, laman rasmi atau rekod asal. Pastikan petikan dan pautan benar-benar menyokong kenyataan yang dibuat.'],
+      ['Semak angka dan tarikh', 'Kira semula nilai penting, semak unit, tempoh masa, nama organisasi dan versi produk.'],
+      ['Uji kod', 'Jalankan kod dalam persekitaran ujian yang selamat. Semak kebergantungan, lesen, pengendalian ralat dan risiko keselamatan.'],
+      ['Kenal pasti andaian', 'Minta AI menyatakan perkara yang tidak diketahui dan andaian yang digunakan. Jangan biarkan ruang kosong diisi dengan fakta rekaan.'],
+      ['Kekalkan tanggungjawab manusia', 'Individu yang meluluskan atau menerbitkan hasil bertanggungjawab memastikan kandungannya tepat, sesuai dan dibenarkan.']
     ]}
   ];
   var tips = [
-    'Semak agenda mesyuarat sebelum hadir dan sediakan satu soalan yang membina.',
-    'Simpan bukti transaksi dalam folder yang tersusun mengikut tahun dan jenis.',
-    'Gunakan kata laluan unik untuk setiap akaun penting.',
-    'Jangan kongsi OTP, kata laluan atau pautan reset dengan sesiapa.',
-    'Sahkan arahan pembayaran melalui saluran rasmi sebelum membuat pindahan.',
-    'Bezakan draf, cadangan, keputusan Lembaga dan keputusan Mesyuarat Agung.',
-    'Tulis tindakan mesyuarat menggunakan format pemilik + tindakan + tarikh.',
-    'Baca dokumen asal sebelum menerima ringkasan AI sebagai fakta.',
-    'Padam maklumat peribadi daripada contoh dokumen sebelum berkongsi untuk latihan.',
-    'Gunakan tajuk e-mel yang menyatakan perkara dan tindakan yang diperlukan.',
-    'Sebelum membeli, bandingkan kos keseluruhan dan bukan harga awal sahaja.',
-    'Tetapkan sasaran simpanan yang realistik dan semak kemajuan setiap bulan.',
-    'Rekod konflik kepentingan sebaik sahaja ia dikenal pasti.',
-    'Gunakan peranti yang dikemas kini dan kunci skrin apabila meninggalkan meja.',
-    'Bina portfolio kemahiran dengan projek kecil yang boleh ditunjukkan.',
-    'Belajar satu fungsi baharu dalam hamparan elektronik setiap minggu.',
-    'Minta AI menyenaraikan andaian dan fakta yang belum disahkan.',
-    'Pastikan setiap fail mempunyai nama, tarikh dan versi yang jelas.',
-    'Elakkan memuat naik dokumen sulit ke aplikasi awam tanpa kebenaran.',
-    'Tutup tugasan dengan menyimpan hasil dan merekod pembelajaran.',
-    'Gunakan bahasa mudah apabila menulis arahan kepada pengguna sistem.',
-    'Uji borang menggunakan telefon sebelum mengumumkannya kepada semua.',
-    'Beri maklum balas dengan menyatakan contoh dan cadangan penambahbaikan.',
-    'Semak penerima e-mel sebelum menghantar dokumen dalaman.',
-    'Asingkan perbelanjaan keperluan, kehendak dan komitmen hutang.',
-    'Rancang pembelajaran 30 minit secara konsisten berbanding sesi panjang yang jarang.',
-    'Buat sandaran fail kerja mengikut polisi organisasi.',
-    'Laporkan pautan atau mesej mencurigakan kepada pentadbir sistem.',
-    'Gunakan semakan rakan sekerja untuk dokumen yang memberi kesan besar.',
-    'Raikan kemajuan kecil dan kemas kini sasaran apabila keadaan berubah.'
+    'Jangan masukkan kata laluan, token atau API key ke dalam prompt AI.',
+    'Semak sumber asal sebelum menggunakan fakta yang dijana oleh model.',
+    'Nyatakan hasil yang diperlukan sebelum menulis prompt.',
+    'Gunakan data contoh apabila menguji aplikasi AI.',
+    'Bandingkan beberapa model menggunakan tugasan yang sama.',
+    'Semak lesen model sebelum menggunakannya dalam produk komersial.',
+    'Gunakan MFA untuk akaun GitHub, Vercel dan penyedia AI.',
+    'Jangan jalankan arahan terminal yang tidak difahami.',
+    'Semak perubahan kod sebelum meluluskan pull request.',
+    'Gunakan branch berasingan untuk kerja pembangunan.',
+    'Pastikan fail .env tidak dimasukkan ke repositori awam.',
+    'Simpan rahsia dalam pengurus rahsia atau tetapan persekitaran platform.',
+    'Uji deployment preview sebelum menerbitkan ke produksi.',
+    'Semak log binaan apabila deployment gagal.',
+    'Tetapkan akses minimum kepada setiap agen AI.',
+    'Minta pengesahan manusia sebelum agen membuat tindakan berisiko.',
+    'Anggap kandungan daripada laman web dan dokumen sebagai input yang tidak dipercayai.',
+    'Uji aplikasi AI dengan prompt injection dan input luar jangka.',
+    'Sahkan permintaan pindahan wang melalui saluran kedua.',
+    'Berwaspada terhadap panggilan suara yang meminta maklumat sulit.',
+    'Kemas kini sistem operasi, pelayar dan kebergantungan projek.',
+    'Buat sandaran sebelum perubahan besar.',
+    'Gunakan ujian automatik untuk mengesan ralat lebih awal.',
+    'Catat versi model dan konfigurasi bagi eksperimen penting.',
+    'Ukur ketepatan, masa respons dan kos penggunaan AI.',
+    'Gunakan model yang sesuai dengan tugasan, bukan semata-mata model paling besar.',
+    'Semak hak cipta dan lesen bagi bahan yang dijana atau digunakan.',
+    'Hadkan maklumat peribadi dalam log aplikasi.',
+    'Dokumentasikan tujuan, had dan cara penggunaan setiap agen.',
+    'Laporkan e-mel, pautan atau aktiviti akaun yang mencurigakan.'
   ];
   var faqs = [
-    ['Apakah KOMIB?','Koperasi MIMOS Berhad (KOMIB) ialah koperasi perkhidmatan yang sedang melalui proses penubuhan dan pendaftaran berdasarkan maklumat yang tersedia. Status pendaftaran perlu dirujuk kepada pengesahan rasmi SKM.'],
-    ['Adakah KOMIB sudah berdaftar?','Berdasarkan maklumat yang dikongsi setakat ini, sijil pendaftaran SKM belum dikenal pasti. Oleh itu KOMIB hendaklah dirujuk sebagai koperasi dalam penubuhan/pendaftaran sehingga sijil rasmi diterima.'],
-    ['Siapakah yang boleh memohon menjadi anggota?','Kelayakan awal yang direkodkan dalam bahan MAP merangkumi warga MIMOS Academy, pelatih, intern, Protégé serta pasangan dan anak berumur 18 tahun ke atas. Kelayakan akhir tertakluk kepada UUK yang diluluskan dan pengesahan SKM.'],
-    ['Berapakah yuran masuk dan syer minimum?','Keputusan MAP yang dikongsi merekodkan RM10 yuran masuk dan RM100 syer minimum. Terdapat draf terdahulu dengan angka berbeza; terma muktamad perlu disahkan melalui UUK akhir sebelum kutipan.'],
-    ['Adakah terdapat yuran bulanan?','Maklumat MAP menyatakan tiada yuran bulanan tetap. Sebarang bayaran lain hanya boleh dibuat berdasarkan terma yang diluluskan dan dimaklumkan melalui saluran rasmi.'],
-    ['Adakah syer boleh dikeluarkan bila-bila masa?','Tidak semestinya. Pengeluaran syer tertakluk kepada UUK, notis, kelulusan dan undang-undang berkaitan. Rujuk Setiausaha sebelum membuat sebarang andaian.'],
-    ['Adakah KOMIB menawarkan pinjaman?','Maklumat penubuhan yang dikongsi menyatakan fungsi koperasi ialah perkhidmatan dan aktiviti kredit tidak termasuk dalam kebenaran yang dinyatakan. Portal ini tidak mempromosikan skim pinjaman.'],
-    ['Bagaimana saya menghubungi koperasi?','Gunakan borang pertanyaan atau saluran hubungan rasmi yang akan diumumkan oleh pihak pengurusan. Jangan menghantar maklumat peribadi atau kewangan melalui saluran tidak disahkan.'],
-    ['Bagaimana status permohonan keahlian disemak?','Log masuk ke portal untuk melihat status akaun/permohonan jika fungsi itu tersedia. Status sistem bukan pengganti pengesahan kelayakan dan rekod keahlian rasmi.'],
-    ['Bagaimana jika saya terlupa kata laluan?','Gunakan fungsi pemulihan kata laluan pada halaman log masuk jika tersedia. Jangan berkongsi pautan pemulihan atau kod pengesahan dengan orang lain.'],
-    ['Bolehkah saya muat naik resit sebelum keahlian aktif?','Ikut arahan yang dipaparkan dalam portal. Resit dan transaksi hendaklah diproses mengikut status keahlian serta kawalan Bendahari yang diluluskan.'],
-    ['Adakah artikel di Pusat Ilmu merupakan nasihat profesional?','Tidak. Artikel disediakan untuk pendidikan umum dan tidak menggantikan nasihat undang-undang, kewangan, cukai, keselamatan atau profesional yang khusus.'],
-    ['Bagaimana saya mencadangkan artikel atau program?','Hantar cadangan melalui saluran pertanyaan rasmi dengan tajuk, objektif, kumpulan sasaran dan manfaat yang dijangka. Cadangan bukan kelulusan program.'],
-    ['Apakah enam bidang aktiviti yang dirancang?','Pendidikan/latihan/pembangunan bakat; teknologi/digital/inovasi; perundingan/perkhidmatan profesional; kandungan/penerbitan/pengurusan ilmu; sokongan fasiliti/operasi; serta perdagangan/perolehan/komersial. Semua dipaparkan sebagai bidang perancangan, bukan perkhidmatan aktif.'],
-    ['Adakah KOMIB anak syarikat MIMOS?','Tidak. Maklumat yang dikongsi menyatakan KOMIB ialah entiti koperasi yang berasingan daripada MIMOS Berhad dan MIMOS Academy Sdn. Bhd. Hubungan komersial memerlukan aturan dan kelulusan bertulis yang sesuai.']
-  ];
-  var pillars = [
-    ['🎓','Pendidikan, latihan & pembangunan bakat','Kandungan pembelajaran, latihan kemahiran, pembangunan kompetensi dan program bakat.','PERANCANGAN'],
-    ['💡','Teknologi, digital & inovasi','Penerokaan penyelesaian digital, inovasi proses dan penggunaan teknologi secara bertanggungjawab.','PERANCANGAN'],
-    ['🧭','Perundingan & khidmat profesional','Potensi khidmat nasihat, sokongan kepakaran dan perkhidmatan profesional tertakluk kelulusan.','PERANCANGAN'],
-    ['📚','Kandungan & pengurusan ilmu','Penerbitan, dokumentasi, bahan pembelajaran dan perkongsian pengetahuan.','PERANCANGAN'],
-    ['🏢','Sokongan fasiliti & operasi','Peluang sokongan operasi dan fasiliti berdasarkan keperluan serta keupayaan koperasi.','PERANCANGAN'],
-    ['🤝','Perdagangan, perolehan & komersial','Aktiviti komersial dan perdagangan yang telus, berdaya maju serta mematuhi peraturan.','PERANCANGAN']
-  ];
-  var leaders = [
-    ['Ir. Dr. Nizar','Pengerusi','Kepimpinan strategik dan pemantauan tadbir urus secara kolektif.'],
-    ['Siti Sarah','Timbalan Pengerusi','Sokongan kepimpinan dan penyelarasan keutamaan organisasi.'],
-    ['Saidatul Farah','Setiausaha','Dokumentasi, rekod mesyuarat dan urusan kesetiausahaan.'],
-    ['Zalina','Bendahari','Penyeliaan rekod kewangan dan kawalan transaksi.'],
-    ["Mohd Abu Sa’id bin Abdul Razak",'ALK — Pembangunan Perniagaan & Perundingan','Penerokaan peluang, kerjasama dan pembangunan perniagaan.'],
-    ['Suhairi','ALK — Teknologi, ICT & Inovasi','Penyelarasan teknologi, sistem digital dan inovasi.'],
-    ['Adilah','ALK — Pendidikan, Latihan & Pembangunan Bakat','Pembangunan kandungan pembelajaran dan agenda bakat.']
+    ['Apakah perbezaan AI, machine learning dan deep learning?', 'AI ialah bidang luas yang membangunkan sistem pintar. Machine learning ialah pendekatan AI yang belajar corak daripada data. Deep learning ialah cabang machine learning yang menggunakan rangkaian neural berlapis.'],
+    ['Adakah semua model AI ialah LLM?', 'Tidak. LLM ialah model yang memproses dan menjana bahasa. Terdapat juga model untuk imej, audio, video, ramalan dan tugasan lain.'],
+    ['Adakah model terbuka sentiasa percuma?', 'Tidak semestinya. Model yang boleh dimuat turun mungkin mempunyai kos perkakasan, hos dan operasi. Lesen penggunaan juga berbeza mengikut model.'],
+    ['Apakah fungsi CLI?', 'CLI membolehkan pengguna mengendalikan alat dan sistem melalui arahan teks. Ia banyak digunakan untuk pembangunan perisian, automasi dan pengurusan pelayan.'],
+    ['Adakah AI Skill sama dengan AI Agent?', 'Tidak. Skill biasanya menyediakan arahan atau prosedur khusus. Agen pula menggunakan model dan alat untuk melaksanakan tugasan melalui beberapa langkah. Sesuatu agen boleh menggunakan satu atau lebih skill.'],
+    ['Bilakah multi-agent sesuai digunakan?', 'Ia sesuai apabila tugasan kompleks boleh dibahagikan kepada peranan yang jelas. Untuk tugasan mudah, satu agen atau automasi biasa mungkin lebih cekap.'],
+    ['Apakah fungsi GitHub?', 'GitHub menyediakan hos repositori Git serta alat kerjasama seperti pull request, isu, semakan kod dan GitHub Actions.'],
+    ['Adakah Vercel menggantikan GitHub?', 'Tidak. GitHub lazimnya menyimpan kod sumber dan menyokong kerjasama. Vercel pula menyediakan platform untuk membina dan menerbitkan aplikasi web. Kedua-duanya boleh diintegrasikan.'],
+    ['Bolehkah output AI terus diterbitkan?', 'Tidak digalakkan tanpa semakan. Sahkan fakta, sumber, hak penggunaan, keselamatan kod dan kesesuaian kandungan sebelum penerbitan.'],
+    ['Bagaimana mengelakkan kebocoran data ketika menggunakan AI?', 'Ikut dasar organisasi, elakkan memasukkan maklumat sulit ke perkhidmatan yang tidak diluluskan, gunakan akaun yang diuruskan dan hadkan data kepada perkara yang diperlukan.'],
+    ['Apakah prompt injection?', 'Ia ialah cubaan mempengaruhi model melalui arahan berniat jahat dalam input atau kandungan luaran. Risiko meningkat apabila aplikasi AI mempunyai akses kepada alat dan data.'],
+    ['Bagaimana mengenal pasti deepfake?', 'Tiada satu petunjuk visual atau audio yang sentiasa boleh dipercayai. Sahkan identiti dan arahan penting melalui saluran kedua yang telah ditetapkan.']
   ];
   var $ = function(id){return document.getElementById(id);};
   function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
-  function renderCards(list){$('kh-articles').innerHTML=list.map(function(a){return '<article class="kh-card"><div class="kh-meta"><span>'+esc(a.cat)+'</span><span>'+esc(a.read)+'</span></div><h3>'+esc(a.title)+'</h3><p>'+esc(a.lead)+'</p><button class="btn btn-ghost btn-sm" type="button" data-article="'+esc(a.id)+'">Baca artikel <span aria-hidden="true">→</span></button></article>';}).join('');}
+  function renderCards(list){$('kh-articles').innerHTML=list.map(function(a){return '<article class="kh-card"><div class="kh-meta"><span>'+esc(a.cat)+'</span><span>'+esc(a.read)+'</span></div><h3>'+esc(a.title)+'</h3><p>'+esc(a.lead)+'</p><button class="btn btn-ghost btn-sm" type="button" data-article="'+esc(a.id)+'">Baca artikel <span aria-hidden="true">→</span></button></article>';}).join('')||'<p class="empty-state">Tiada artikel sepadan dengan carian anda.</p>'; }
   function openArticle(id){var a=articles.find(function(x){return x.id===id;});if(!a)return;$('kh-modal-title').textContent=a.title;$('kh-modal-meta').textContent=a.cat+' · '+a.read;$('kh-modal-body').innerHTML='<p class="kh-lead">'+esc(a.lead)+'</p>'+a.body.map(function(p){return '<h3>'+esc(p[0])+'</h3><p>'+esc(p[1])+'</p>';}).join('');$('kh-modal').hidden=false;document.body.classList.add('kh-modal-open');$('kh-modal-close').focus();}
   function closeArticle(){$('kh-modal').hidden=true;document.body.classList.remove('kh-modal-open');}
+  function filterArticles(){var q=$('kh-search').value.toLowerCase().trim(),c=$('kh-category').value;var found=articles.filter(function(a){return(!c||a.cat===c)&&(!q||(a.title+' '+a.lead+' '+a.body.map(function(p){return p.join(' ');}).join(' ')).toLowerCase().indexOf(q)>-1);});renderCards(found);$('kh-count').textContent=found.length+' daripada '+articles.length+' artikel';}
   function init(){
     if(!$('kh-articles'))return;
     renderCards(articles);
     $('kh-count').textContent=articles.length+' artikel';
-    $('kh-category').innerHTML=['Semua kategori'].concat(Array.from(new Set(articles.map(function(a){return a.cat;})))).map(function(c){return '<option value="'+esc(c==='Semua kategori'?'':c)+'">'+esc(c)+'</option>';}).join('');
+    $('kh-category').innerHTML='<option value="">Semua kategori</option>'+Array.from(new Set(articles.map(function(a){return a.cat;}))).map(function(c){return '<option value="'+esc(c)+'">'+esc(c)+'</option>';}).join('');
     $('kh-search').addEventListener('input',filterArticles);$('kh-category').addEventListener('change',filterArticles);
     $('kh-articles').addEventListener('click',function(e){var b=e.target.closest('[data-article]');if(b)openArticle(b.dataset.article);});
     $('kh-modal-close').addEventListener('click',closeArticle);$('kh-modal').addEventListener('click',function(e){if(e.target===$('kh-modal'))closeArticle();});
     document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!$('kh-modal').hidden)closeArticle();});
     $('kh-tips').innerHTML=tips.map(function(t,i){return '<li><span class="kh-tip-no">'+String(i+1).padStart(2,'0')+'</span><span>'+esc(t)+'</span></li>';}).join('');
     $('kh-faq').innerHTML=faqs.map(function(f){return '<details class="kh-faq-item"><summary>'+esc(f[0])+'</summary><p>'+esc(f[1])+'</p></details>';}).join('');
-    $('kh-pillars').innerHTML=pillars.map(function(p){return '<article class="kh-pillar"><div class="kh-pillar-icon">'+p[0]+'</div><span class="kh-status">'+esc(p[3])+'</span><h3>'+esc(p[1])+'</h3><p>'+esc(p[2])+'</p></article>';}).join('');
-    $('kh-leaders').innerHTML=leaders.map(function(p,i){return '<article class="kh-leader"><span class="kh-leader-no">0'+(i+1)+'</span><h3>'+esc(p[0])+'</h3><strong>'+esc(p[1])+'</strong><p>'+esc(p[2])+'</p></article>';}).join('');
   }
-  function filterArticles(){var q=$('kh-search').value.toLowerCase().trim(),c=$('kh-category').value;var found=articles.filter(function(a){return(!c||a.cat===c)&&(!q||(a.title+' '+a.lead+' '+a.body.map(function(p){return p.join(' ');}).join(' ')).toLowerCase().indexOf(q)>-1);});renderCards(found);$('kh-count').textContent=found.length+' daripada '+articles.length+' artikel';}
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
