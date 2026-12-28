@@ -14,7 +14,7 @@
 | Data demo produksi | Lejar/galeri/AGM/pertanyaan demo telah diarkib dan dikeluarkan |
 | Seed produksi | `supabase/seed.sql` kini non-destructive dan tidak mencipta data demo |
 | UI Bahasa Melayu | Status permohonan, SKM belum disahkan, dan borang resit dikemas kini |
-| QA automatik | `npm test` — 89 ujian demo + 48 ujian akses RLS lulus |
+| QA automatik | `npm test` — 92 ujian demo + 48 ujian akses RLS lulus |
 
 **Jangan anggap deployment produksi selesai hanya kerana build berjaya.** Keputusan
 pengguna untuk sepuluh akaun biasa telah direkodkan. No. SKM, struktur yuran,
@@ -69,7 +69,8 @@ sedia ada dan tidak mencipta ahli, peranan, lejar, AGM, galeri, atau pertanyaan.
    - `NEXT_PUBLIC_SUPABASE_URL`
    - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
 4. Build command tetap `node scripts/build-config.mjs`; output directory `.`.
-5. Selepas deploy, semak banner **Disambung ke Supabase**, bukan **Mod Demo**.
+5. Selepas deploy, pastikan tiada banner **Mod Demo**. Banner **Disambung ke Supabase**
+   hanya dipaparkan kepada Pentadbir Sistem.
    Jangan kongsi atau cipta kata laluan pengguna untuk ujian.
 
 ## 5. UAT minimum

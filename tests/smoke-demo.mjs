@@ -49,7 +49,7 @@ check('AGM awam: 2 laporan (2023 + 2025)', document.querySelectorAll('#agm-list 
   document.querySelectorAll('#agm-list .agm-item').length);
 check('Nav awam: pautan Daftar Ahli', document.querySelector('#nav-auth a[href="#register"]') !== null);
 check('Hint akaun demo dipaparkan', !document.getElementById('login-demo-hint').hidden);
-check('SKM placeholder dipaparkan sebagai Belum Disahkan', document.getElementById('brand-skm').textContent.includes('[Belum Disahkan]'),
+check('SKM placeholder dipaparkan sebagai Belum Disahkan', document.getElementById('brand-skm').textContent.includes('Belum disahkan'),
   document.getElementById('brand-skm').textContent);
 
 console.log('\n== WHITE-LABEL & HELPERS ==');
@@ -279,6 +279,12 @@ await A.signIn('sysadmin@komib.local', 'demo1234');
 await A.updateTenantSettings({ collections_open: true });
 await A.signOut(); await window.KOMIB.guard.refreshAndRoute(); await sleep(300);
 check('Terbuka: label Daftar Ahli dan borang resit kembali', tx('hero-register') === 'Daftar Ahli' && !document.getElementById('register-sub-open').hidden);
+
+console.log('\n== UI AWAM ==');
+await A.signOut(); await window.KOMIB.guard.refreshAndRoute(); await sleep(300);
+check('Seksyen dengan kandungan dipaparkan bersama pautan nav', !document.getElementById('gallery').hidden && !document.getElementById('nav-gallery').hidden);
+check('Panel penubuhan disembunyikan bila pendaftaran dibuka', document.getElementById('formation').hidden);
+check('Tiada istilah sistem pada halaman awam', !/\bRLS\b|bucket|coop_|White-Label|7-ALK/.test(document.getElementById('view-public').textContent.replace(document.getElementById('login-demo-hint').textContent, '').replace(tx('hero-tagline'), '')));
 
 console.log(`\n=== KEPUTUSAN: ${pass} LULUS / ${fail} GAGAL ===`);
 process.exit(fail ? 1 : 0);

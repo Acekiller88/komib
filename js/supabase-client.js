@@ -95,7 +95,6 @@
   /* Empty state: ikon + tajuk + teks + tindakan pilihan. */
   function emptyState(title, text, action) {
     return el('div', { class: 'empty-state' }, [
-      el('span', { class: 'es-icon', 'aria-hidden': 'true', text: '\u{1F4ED}' }),
       el('span', { class: 'es-title', text: title }),
       text ? el('span', { text: text }) : null,
       action ? el('div', {}, [el('button', { class: 'btn btn-ghost btn-sm', type: 'button', text: action.label, onclick: action.onclick })]) : null
@@ -176,6 +175,8 @@
     SYSTEM_ADMIN: 'Pentadbir Sistem'
   };
 
+  var CATEGORY_LABELS = { GOVERNANCE: 'Tadbir urus', TRAINING: 'Latihan', COMMUNITY: 'Komuniti', EVENTS: 'Acara' };
+
   function errText(err) {
     if (err && typeof err === 'object') return safeText(err.message || err.details || err.hint || err.error_description, 'Ralat tidak diketahui');
     return safeText(err, 'Ralat tidak diketahui');
@@ -184,7 +185,7 @@
   var ui = {
     safeText: safeText, safeNum: safeNum, fmtMYR: fmtMYR, fmtDate: fmtDate, fmtDateTime: fmtDateTime,
     el: el, toast: toast, errText: errText, emptyState: emptyState, setBusy: setBusy, statusMeta: statusMeta, badge: badge,
-    ENTRY_LABELS: ENTRY_LABELS, ROLE_LABELS: ROLE_LABELS
+    ENTRY_LABELS: ENTRY_LABELS, ROLE_LABELS: ROLE_LABELS, CATEGORY_LABELS: CATEGORY_LABELS
   };
   KOMIB.ui = ui;
 

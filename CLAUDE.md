@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-KOMIB (Koperasi MIMOS Berhad) portal — a multi-tenant "white-label cooperative SaaS" built as a **static vanilla-JS app + Supabase**, deployed to Vercel. There is no framework, bundler, or `package.json`. Docs, UI strings and comments are in Bahasa Melayu; keep that convention.
+KOMIB (Koperasi MIMOS Berhad) portal — a multi-tenant "white-label cooperative SaaS" built as a **static vanilla-JS app + Supabase**, deployed to Vercel. There is no framework or bundler; `package.json` exists for dev tests only. Docs, UI strings and comments are in Bahasa Melayu; keep that convention.
 
 ## Commands
 
@@ -22,12 +22,13 @@ KOMIB (Koperasi MIMOS Berhad) portal — a multi-tenant "white-label cooperative
 - **RLS is the real authorization layer.** Roles (TREASURER, SECRETARY, CHAIRMAN, SYSTEM_ADMIN, …) are enforced in Postgres policies; the UI only hides controls. Any new privileged action needs a matching RLS policy in a new migration and a Demo-mode equivalent.
 - `supabase/migrations/NNN_*.sql` are applied in order via the SQL Editor and must be **idempotent**; add new ones with the next number (001–011 exist; 004–011 are hardening/grants/RLS performance/RBAC/audit fixes). `supabase/seed.sql` is a non-destructive production tenant bootstrap and intentionally creates no demo Auth users, roles, members, ledger, AGM, gallery, or inquiries. Reconcile verified Auth IDs through an audited migration, never email alone.
 - Receipts live in private bucket `komib-receipts` at `receipts/{tenant_id}/{member_id}/{file}`; public assets in `komib-public-assets`.
-- PWA: `sw.js` is network-first for navigation, stale-while-revalidate for static/CDN assets, never caches Supabase API calls. **Bump `CACHE` (`komib-shell-vN`) whenever the shell files change.** CDN deps are version-pinned (supabase-js 2.121.0, Chart.js 4.6.4) in both `index.html` and `sw.js`.
+- PWA: `sw.js` is network-first for navigation, stale-while-revalidate for static/CDN assets, never caches Supabase API calls. **Bump `CACHE` (`komib-shell-vN`) whenever the shell files change.** CDN deps are version-pinned (supabase-js 2.121.0 in `index.html` and `sw.js`; Chart.js 4.6.4 in `js/admin-7alk.js`, loaded only when the console opens).
 
 ## Hard rules
 
 - Render UI only through the `el()` DOM builder / `textContent` — no `innerHTML` with data (XSS and `[object Object]` guard).
 - Frontend uses the anon/publishable key only. Never add `SUPABASE_SERVICE_ROLE_KEY`, `sb_secret_…`, DB connection strings, or private keys anywhere in the repo (CI blocks them).
+- Public pages use plain Malay for members: no table names, role codes, RLS or bucket names. Font sizes and spacing use the `--fs-*` / `--sp-*` tokens. White text only on `--brand-primary` or `--brand-accent-deep`, never on `--brand-accent` (3.2:1).
 - Zero PII in code/seed (no IC numbers, bank accounts, passwords). The KOMIB Supabase project and repo must stay separate from MIMOS Academy.
 - Brand tokens (`--brand-primary #13165C`, `--brand-accent #00A389`, `--brand-tint #E6F6F3`) live in `css/komib-theme.css`.
 

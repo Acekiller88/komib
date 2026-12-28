@@ -57,10 +57,10 @@ komib-portal/
 | Neutral | `#F8FAFC` (latar halaman) · `#FFFFFF` (kad/modal) · border `#E2E8F0` |
 | Status | Lulus `#00A389` · Menunggu `#D97706` · Ditolak `#DC2626` (badge guna shade gelap untuk kontras AA) |
 | Tipografi | Plus Jakarta Sans (tajuk) · Inter (badan) · JetBrains Mono (kod/angka) |
-| Logo | `icons/Logo_Rasmi_KOMIB_2026.png` (navbar, login/daftar, sidebar admin, footer — permukaan cerah, aspect-ratio terkunci) · `icons/emblem-komib.png` (favicon + header mobile) |
+| Logo | `icons/logo-komib-480.webp` (log masuk, footer) · `icons/emblem-komib-112.webp` (pengepala) · fail asal PNG disimpan dalam `icons/` |
 | Micro-interactions | `.btn-tactile` · `.card-elevate` |
-| Carta kewangan | Chart.js 4.6.4 (pin) — palet Navy/Teal/Amber/Merah dalam tab Ringkasan |
-| Tema white-label | KOMIB Korporat · Emerald · Royal Blue (penukar dalam header) |
+| Carta kewangan | Chart.js 4.6.4 (pin), dimuat hanya apabila konsol dibuka |
+| Tema white-label | KOMIB Korporat · Emerald · Royal Blue (pratonton dalam Tetapan, Pentadbir Sistem) |
 
 Mod LIVE mengambil warna tenant dari `coop_tenants.primary_hex / accent_hex` (default seed = palet korporat) — koperasi lain boleh meniru portal ini tanpa menyentuh kod.
 
@@ -130,5 +130,5 @@ Panduan rekonsiliasi produksi dan UAT (ID Auth disahkan → audit/archive → Gi
 
 ```bash
 npm install                 # dependency ujian sahaja — tiada build untuk aplikasi
-node tests/smoke-demo.mjs   # 89 ujian: RBAC 7-ALK + Pentadbir Sistem, kelulusan resit, CSV, AGM, katalog, galeri, tetapan portal, tema, keselamatan
+node tests/smoke-demo.mjs   # 92 ujian: RBAC 7-ALK + Pentadbir Sistem, kelulusan resit, CSV, AGM, katalog, galeri, tetapan portal, tema, keselamatan
 ```
