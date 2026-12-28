@@ -239,5 +239,26 @@ const mem = (await A.listMembers()).find((m) => m.member_id === 'm-0003');
 check('Setiausaha sahkan ahli: approved_by + joined_date direkod', mem.approved_by === 'demo-user-secretary' && Boolean(mem.joined_date));
 check('Setiausaha tidak boleh lulus resit', await rejects(() => A.setLedgerStatus('l-4', 'VERIFIED')));
 
+console.log('\n== MIGRASI 010: INTEGRITI LEJAR & AGM (DEMO) ==');
+await A.signIn('treasurer@komib.local', 'demo1234');
+check('Rekod yang sudah diproses dikunci', await rejects(() => A.setLedgerStatus('l-3', 'REJECTED')));
+await A.uploadReceipt(await A.getMyProfile(), { entry_type: 'SHARE_CAPITAL', amount_myr: 100, receipt_ref: 'RCP-BEND' }, { size: 10, type: 'image/png', name: 'b.png' });
+const own = (await A.listLedger()).find((l) => l.receipt_ref === 'RCP-BEND');
+check('Bendahari tidak boleh lulus resit sendiri', await rejects(() => A.setLedgerStatus(own.ledger_id, 'VERIFIED')));
+await window.KOMIB.guard.refreshAndRoute(); await sleep(500);
+const rowOf = (ref) => [...document.querySelectorAll('#ledger-body tr')].find((r) => r.textContent.includes(ref));
+check('UI: tiada butang Lulus pada resit sendiri', !rowOf('RCP-BEND').querySelector('.btn-ok'));
+await A.signIn('chairman@komib.local', 'demo1234');
+await window.KOMIB.guard.refreshAndRoute(); await sleep(500);
+check('UI: Pengerusi melihat butang Lulus untuk resit Bendahari', Boolean(rowOf('RCP-BEND').querySelector('.btn-ok')));
+check('UI: Pengerusi tiada butang Lulus untuk ahli biasa', document.querySelectorAll('#ledger-body .btn-ok').length === 1);
+await A.setLedgerStatus(own.ledger_id, 'VERIFIED');
+check('Pengerusi meluluskan resit Bendahari', (await A.listLedger()).find((l) => l.ledger_id === own.ledger_id).verified_by === 'demo-user-chairman');
+await A.createAgmReport({ session_year: 2027, title: 'Draf 010' });
+const d10 = (await A.listAgmBoard()).find((a) => a.title === 'Draf 010');
+await A.signIn('secretary@komib.local', 'demo1234');
+check('Setiausaha tidak boleh terbit terus daripada draf', await rejects(() => A.setAgmStatus(d10.report_id, 'AGM_ADOPTED')));
+check('Setiausaha tidak boleh membuka semula laporan adopted', await rejects(() => A.setAgmStatus('a-1', 'DRAFT')));
+
 console.log(`\n=== KEPUTUSAN: ${pass} LULUS / ${fail} GAGAL ===`);
 process.exit(fail ? 1 : 0);

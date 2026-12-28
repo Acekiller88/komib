@@ -14,7 +14,7 @@
 | Data demo produksi | Lejar/galeri/AGM/pertanyaan demo telah diarkib dan dikeluarkan |
 | Seed produksi | `supabase/seed.sql` kini non-destructive dan tidak mencipta data demo |
 | UI Bahasa Melayu | Status permohonan, SKM belum disahkan, dan borang resit dikemas kini |
-| QA automatik | `npm test` — 75 ujian demo lulus |
+| QA automatik | `npm test` — 83 ujian demo + 37 ujian akses RLS lulus |
 
 **Jangan anggap deployment produksi selesai hanya kerana build berjaya.** Keputusan
 pengguna untuk sepuluh akaun biasa telah direkodkan. No. SKM, struktur yuran,
@@ -46,11 +46,14 @@ UAT produksi masih perlu diselesaikan.
 007_optimize_auth_rls_initplans.sql
 008_rbac_hardening.sql
 009_audit_and_active_member_guard.sql
+010_ledger_receipt_agm_integrity.sql
 seed.sql
 ```
 
 Urutan di atas untuk environment baharu. Dalam projek KOMIB ini, migrasi
-`001`–`009` telah digunakan; jangan jalankan semula.
+`001`–`009` telah digunakan; jangan jalankan semula. **`010` BELUM digunakan pada produksi**:
+ambil backup, jalankan `supabase/checks/010_precheck.sql` dahulu, kemudian `010`, kemudian deploy
+frontend. Pelulus kedua (Pengerusi/Timbalan) perlu disahkan Lembaga.
 
 `seed.sql` hanya mencipta tenant shell jika belum wujud. Ia tidak menimpa tetapan
 sedia ada dan tidak mencipta ahli, peranan, lejar, AGM, galeri, atau pertanyaan.

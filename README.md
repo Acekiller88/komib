@@ -77,7 +77,7 @@ Jalankan dalam **SQL Editor** mengikut turutan (setiap satu idempotent):
 1. `supabase/migrations/001_komib_core_schema.sql` — 7 jadual: `coop_tenants`, `coop_board_roles`, `coop_members`, `coop_financial_ledger`, `coop_gallery_items`, `coop_agm_reports`, `coop_service_inquiries`.
 2. `supabase/migrations/002_rls_and_storage_policies.sql` — RLS + polisi RBAC + bucket `komib-receipts` (peribadi, 5 MB, PDF/JPG/PNG) & `komib-public-assets` (awam, 10 MB).
 3. `supabase/migrations/003_content_and_system_admin.sql` — peranan `SYSTEM_ADMIN` (Pentadbir Sistem) + jadual katalog `coop_services` + tetapan portal dikawal Pentadbir Sistem.
-4. Migrasi `004`–`009` — sekatan INSERT, keselamatan helper, RBAC hardening, audit/archive, dan syarat ahli `ACTIVE` untuk resit.
+4. Migrasi `004`–`010` — sekatan INSERT, keselamatan helper, RBAC hardening, audit/archive, syarat ahli `ACTIVE` untuk resit, dan kunci integriti lejar/resit/AGM.
 5. `supabase/seed.sql` — **bootstrap produksi non-destructive** sahaja: tenant shell, tanpa akaun demo, peranan placeholder, lejar, AGM, galeri, atau pertanyaan.
 
 **Pemetaan akaun Auth:** padankan ID Auth yang telah disahkan dengan rekod organisasi melalui migrasi/audit yang terkawal. Jangan gunakan emel sahaja sebagai bukti jawatan atau keahlian. Proses, archive, dan UAT produksi dijelaskan dalam [docs/PRODUCTION_RECONCILIATION.md](docs/PRODUCTION_RECONCILIATION.md).
@@ -86,7 +86,8 @@ Jalankan dalam **SQL Editor** mengikut turutan (setiap satu idempotent):
 
 | Peranan | Kuasa eksklusif |
 |---|---|
-| **TREASURER** (Bendahari) | `PENDING_TREASURER → VERIFIED / REJECTED` (resit syer/yuran) · Eksport CSV lejar |
+| **TREASURER** (Bendahari) | `PENDING_TREASURER → VERIFIED / REJECTED` (resit syer/yuran, kecuali rekod sendiri) · Eksport CSV lejar |
+| **CHAIRMAN / DEPUTY_CHAIRMAN** | Pelulus kedua untuk rekod milik atau ciptaan Bendahari |
 | **SECRETARY** (Setiausaha) | `PENDING_REVIEW → ACTIVE` (sahkan ahli) · `AGM_ADOPTED` (terbitkan AGM) |
 | **SYSTEM_ADMIN** (Pentadbir Sistem) | Tetapan portal: nama, tagline, no. SKM, warna white-label · Katalog Perkhidmatan (tambah/edit/aktif/padam) |
 | Semua 7-ALK | Baca/urus kandungan tenant: galeri & laporan AGM (belum AGM_ADOPTED); AGM `DRAFT → BOARD_APPROVED` |
@@ -129,5 +130,5 @@ Panduan rekonsiliasi produksi dan UAT (ID Auth disahkan → audit/archive → Gi
 
 ```bash
 npm install                 # dependency ujian sahaja — tiada build untuk aplikasi
-node tests/smoke-demo.mjs   # 75 ujian: RBAC 7-ALK + Pentadbir Sistem, kelulusan resit, CSV, AGM, katalog, galeri, tetapan portal, tema, keselamatan
+node tests/smoke-demo.mjs   # 83 ujian: RBAC 7-ALK + Pentadbir Sistem, kelulusan resit, CSV, AGM, katalog, galeri, tetapan portal, tema, keselamatan
 ```
