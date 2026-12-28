@@ -325,5 +325,17 @@ const auditText = document.getElementById('audit-body').textContent;
 check('Pengerusi membaca audit dalam bahasa biasa', /Transaksi disahkan/.test(auditText) && /Zalina/.test(auditText) && !/PENDING_TREASURER/.test(auditText));
 check('Laporan AGM mesti PDF', A.validateAgmFile({ size: 1, type: 'image/png', name: 'a.png' }) !== null && A.validateAgmFile({ size: 1, type: 'application/pdf', name: 'a.pdf' }) === null);
 
+console.log('\n== FASA C: KETEPATAN DATA (DEMO) ==');
+const csvC = A.buildLedgerCsv([{ member_id: 'a', entry_type: 'SHARE_CAPITAL', amount_myr: 1, receipt_ref: '=HYPERLINK("x")', verification_status: 'VERIFIED' }], { a: { full_name: ' @SUM(1)', membership_no: '+60' } }).split('\r\n')[1];
+check('CSV: formula dineutralkan', csvC.startsWith("'+60,' @SUM(1),") && csvC.includes(`"'=HYPERLINK(""x"")"`), csvC);
+await A.signIn('chairman@komib.local', 'demo1234');
+await A.createAgmReport({ session_year: 2028, title: 'Rap C' });
+const rc = () => A.listAgmBoard().then((l) => l.find((a) => a.session_year === 2028));
+await A.setAgmStatus((await rc()).report_id, 'BOARD_APPROVED');
+await A.updateAgmMeta((await rc()).report_id, { title: 'Rap C' });
+check('Simpan tanpa perubahan mengekalkan kelulusan', (await rc()).approval_status === 'BOARD_APPROVED');
+await A.updateAgmMeta((await rc()).report_id, { title: 'Rap C' }, { size: 1, type: 'application/pdf', name: 'baru.pdf' });
+check('Gantian fail AGM direkod dan kembali ke draf', /baru\.pdf$/.test((await rc()).file_storage_path) && (await rc()).approval_status === 'DRAFT');
+
 console.log(`\n=== KEPUTUSAN: ${pass} LULUS / ${fail} GAGAL ===`);
 process.exit(fail ? 1 : 0);

@@ -526,6 +526,24 @@
     return true;
   }
 
+  /* API Supabase memotong hasil pada max_rows (lalai 1,000) TANPA ralat. Ambil halaman demi halaman
+     sehingga bilangan sebenar dicapai. build() mesti memberi susunan yang tetap (kunci unik di hujung). */
+  var PAGE = 1000;
+  function fetchAll(build) {
+    var rows = [];
+    function next() {
+      return build().range(rows.length, rows.length + PAGE - 1).then(function (r) {
+        if (r.error) throw r.error;
+        var data = r.data || [];
+        rows = rows.concat(data);
+        if (typeof r.count !== 'number' || rows.length >= r.count) return rows;
+        if (!data.length) throw new Error('Senarai tidak lengkap (' + rows.length + ' daripada ' + r.count + '). Cuba lagi.');
+        return next();
+      });
+    }
+    return next();
+  }
+
   live.getSession = function () { return clientRef.auth.getSession().then(function (r) { return r.data ? r.data.session : null; }); };
 
   live.signIn = function (email, password) {
@@ -579,8 +597,9 @@
       return clientRef.from('coop_members').select('*').eq('auth_user_id', user.id).maybeSingle().then(function (m) {
         if (m.error) throw m.error;
         if (m.data) return m.data;
-        return live._insertMemberRow(user, null, null).then(function (created) {
-          return created || null;
+        return live._insertMemberRow(user, null, null).catch(function (err) {
+          // Mungkin tab lain sudah menciptanya: baca semula sebelum melaporkan kegagalan.
+          return live.getMyProfile({ user: user }).then(function (p) { if (p) return p; throw err; });
         });
       });
     });
@@ -649,8 +668,10 @@
 
   live.getMyLedger = function (profile) {
     if (!profile) return Promise.resolve([]);
-    return clientRef.from('coop_financial_ledger').select('*').eq('member_id', profile.member_id)
-      .order('recorded_at', { ascending: false }).then(function (r) { if (r.error) throw r.error; return r.data || []; });
+    return fetchAll(function () {
+      return clientRef.from('coop_financial_ledger').select('*', { count: 'exact' }).eq('member_id', profile.member_id)
+        .order('recorded_at', { ascending: false }).order('ledger_id');
+    });
   };
 
   live.uploadReceipt = function (profile, entry, file) {
@@ -725,8 +746,7 @@
   };
 
   live.listMembers = function () {
-    return clientRef.from('coop_members').select('*')
-      .order('created_at', { ascending: false }).then(function (r) { if (r.error) throw r.error; return r.data || []; });
+    return fetchAll(function () { return clientRef.from('coop_members').select('*', { count: 'exact' }).order('created_at', { ascending: false }).order('member_id'); });
   };
 
   live.updateMemberStatus = function (memberId, status) {
@@ -737,8 +757,7 @@
   };
 
   live.listLedger = function () {
-    return clientRef.from('coop_financial_ledger').select('*')
-      .order('recorded_at', { ascending: false }).then(function (r) { if (r.error) throw r.error; return r.data || []; });
+    return fetchAll(function () { return clientRef.from('coop_financial_ledger').select('*', { count: 'exact' }).order('recorded_at', { ascending: false }).order('ledger_id'); });
   };
 
   live.setLedgerStatus = function (ledgerId, status, userId) {
@@ -757,8 +776,7 @@
   };
 
   live.listInquiries = function () {
-    return clientRef.from('coop_service_inquiries').select('*')
-      .order('created_at', { ascending: false }).then(function (r) { if (r.error) throw r.error; return r.data || []; });
+    return fetchAll(function () { return clientRef.from('coop_service_inquiries').select('*', { count: 'exact' }).order('created_at', { ascending: false }).order('inquiry_id'); });
   };
 
   live.setInquiryStatus = function (inquiryId, status) {
@@ -885,12 +903,30 @@
     });
   };
 
-  live.updateGalleryItem = function (galleryId, patch) {
+  /* Buang fail lama selepas gantian berjaya. Kegagalan hanya meninggalkan fail yatim. */
+  function removeQuietly(bucket, path) {
+    if (!path) return Promise.resolve();
+    return clientRef.storage.from(bucket).remove([path]).then(function () {}, function () {});
+  }
+  function publicPathFromUrl(url) {
+    var m = /\/komib-public-assets\/(assets\/[^?#]+)/.exec(safeText(url));
+    return m ? decodeURIComponent(m[1]) : null;
+  }
+
+  live.updateGalleryItem = function (galleryId, patch, file, oldUrl) {
+    if (file) {
+      return live.uploadPublicAsset(file, 'gallery').then(function (path) {
+        return live.updateGalleryItem(galleryId, Object.assign({}, patch, { image_url: live.getPublicAssetUrl(path) })).then(
+          function () { return removeQuietly('komib-public-assets', publicPathFromUrl(oldUrl)).then(function () { return true; }); },
+          function (err) { return removeQuietly('komib-public-assets', path).then(function () { throw err; }); });
+      });
+    }
     var clean = {};
     ['title', 'category', 'caption', 'event_date'].forEach(function (k) {
       if (patch[k] !== undefined) clean[k] = safeText(patch[k]).trim() || null;
     });
     if (patch.is_published !== undefined) clean.is_published = Boolean(patch.is_published);
+    if (patch.image_url) clean.image_url = patch.image_url;
     return clientRef.from('coop_gallery_items').update(clean).eq('gallery_id', galleryId).select('gallery_id')
       .then(function (r) { return assertRows(r); });
   };
@@ -920,13 +956,24 @@
     });
   };
 
-  live.updateAgmMeta = function (reportId, patch) {
+  live.updateAgmMeta = function (reportId, patch, file, oldPath) {
+    if (file) {
+      return live.uploadAgmFile(file).then(function (path) {
+        return live.updateAgmMeta(reportId, Object.assign({}, patch, { file_storage_path: path })).then(
+          function () {
+            var old = oldPath && oldPath.indexOf('agm/') === 0 ? ['komib-agm', oldPath] : ['komib-public-assets', oldPath];
+            return removeQuietly(old[0], old[1]).then(function () { return true; });
+          },
+          function (err) { return removeQuietly('komib-agm', path).then(function () { throw err; }); });
+      });
+    }
     var clean = {};
+    if (patch.file_storage_path) clean.file_storage_path = patch.file_storage_path;
     if (patch.session_year !== undefined) clean.session_year = Math.round(safeNum(patch.session_year, new Date().getFullYear()));
     if (patch.title !== undefined) clean.title = safeText(patch.title).trim();
     if (patch.summary !== undefined) clean.summary = safeText(patch.summary).trim() || null;
     return clientRef.from('coop_agm_reports').update(clean).eq('report_id', reportId).select('report_id')
-      .then(function (r) { return assertRows(r, 'Laporan tidak dikemas kini (laporan AGM_ADOPTED dikunci).'); });
+      .then(function (r) { return assertRows(r, 'Laporan tidak dikemas kini (laporan yang diterima pakai dikunci).'); });
   };
 
   live.deleteAgmReport = function (reportId) {
@@ -1269,7 +1316,8 @@
     });
   };
 
-  demo.updateGalleryItem = function (galleryId, patch) {
+  demo.updateGalleryItem = function (galleryId, patch, file) {
+    if (file) return demo.uploadPublicAsset(file, 'gallery').then(function () { return demo.updateGalleryItem(galleryId, patch); });
     var g = demoDb.gallery.filter(function (x) { return x.gallery_id === galleryId; })[0];
     if (!g) return Promise.reject(new Error('Item galeri tidak dijumpai.'));
     ['title', 'category', 'caption', 'event_date'].forEach(function (k) {
@@ -1299,14 +1347,18 @@
     });
   };
 
-  demo.updateAgmMeta = function (reportId, patch) {
+  demo.updateAgmMeta = function (reportId, patch, file) {
+    if (file) return demo.uploadPublicAsset(file, 'agm').then(function (path) { return demo.updateAgmMeta(reportId, Object.assign({}, patch, { file_storage_path: path })); });
     try { demoRequireRole(null, 'RLS: hanya ahli lembaga.'); } catch (e) { return Promise.reject(e); }
     var a = demoDb.agm.filter(function (x) { return x.report_id === reportId; })[0];
     if (!a) return Promise.reject(new Error('Laporan AGM tidak dijumpai.'));
     if (a.approval_status === 'AGM_ADOPTED') return Promise.reject(new Error('RLS: laporan AGM_ADOPTED dikunci.'));
+    var was = JSON.stringify([a.session_year, a.title, a.summary, a.file_storage_path]);
     if (patch.session_year !== undefined) a.session_year = Math.round(safeNum(patch.session_year, a.session_year));
     if (patch.title !== undefined) a.title = safeText(patch.title).trim();
     if (patch.summary !== undefined) a.summary = safeText(patch.summary).trim() || null;
+    if (patch.file_storage_path) a.file_storage_path = patch.file_storage_path;
+    if (was !== JSON.stringify([a.session_year, a.title, a.summary, a.file_storage_path])) a.approval_status = 'DRAFT'; // cermin 014
     demoSave();
     return Promise.resolve(true);
   };
@@ -1340,6 +1392,8 @@
 
   function csvEscape(value) {
     var s = safeText(value);
+    // Excel/Sheets menjalankan sel yang bermula dengan aksara ini sebagai formula.
+    if (/^[\s]*[=+\-@]/.test(s) || /^[\t\r]/.test(s)) s = "'" + s;
     return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
   }
 

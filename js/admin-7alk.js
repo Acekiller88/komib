@@ -37,26 +37,48 @@
 
   /* ------------------------------ Data ---------------------------------- */
 
-  async function loadAll() {
-    var api = KOMIB.api;
-    var sources = [
-      ['members', 'ahli', api.listMembers], ['ledger', 'lejar', api.listLedger],
-      ['agm', 'AGM', api.listAgmBoard], ['gallery', 'galeri', api.listGalleryAll],
-      ['inquiries', 'pertanyaan', api.listInquiries], ['roles', 'peranan', api.listBoardRoles],
-      ['services', 'perkhidmatan', api.listServices]
-    ];
-    // allSettled: satu sumber gagal (cth. migrasi belum dijalankan) tidak membatalkan tab lain.
-    var results = await Promise.allSettled(sources.map(function (s) { return s[2](); }));
+  var SOURCES = {
+    members: ['ahli', 'listMembers'], ledger: ['lejar', 'listLedger'], agm: ['laporan AGM', 'listAgmBoard'],
+    gallery: ['galeri', 'listGalleryAll'], inquiries: ['pertanyaan', 'listInquiries'],
+    roles: ['jawatan', 'listBoardRoles'], services: ['perkhidmatan', 'listServices']
+  };
+  var loadFailed = {}; // key -> true; jadual memaparkan ralat, bukan "tiada rekod"
+
+  /* Muat sumber yang diminta sahaja (semua jika tiada senarai). Satu kegagalan tidak membatalkan yang lain;
+     data lama dikekalkan supaya jumlah tidak tiba-tiba menjadi kosong. */
+  async function load(keys) {
+    keys = keys || Object.keys(SOURCES);
+    var results = await Promise.allSettled(keys.map(function (k) { return KOMIB.api[SOURCES[k][1]](); }));
     var failed = [];
     results.forEach(function (res, i) {
-      var key = sources[i][0];
-      if (res.status === 'fulfilled') caches[key] = res.value;
-      else {
-        caches[key] = [];
-        failed.push(sources[i][1] + ' (' + ui.safeText(res.reason && (res.reason.message || res.reason.details), 'ralat') + ')');
-      }
+      var k = keys[i];
+      loadFailed[k] = res.status !== 'fulfilled';
+      if (!loadFailed[k]) caches[k] = res.value;
+      else failed.push(SOURCES[k][0] + ' (' + ui.authErrText(res.reason) + ')');
     });
-    if (failed.length) toast('Sebahagian data gagal dimuatkan: ' + failed.join(', '), 'err');
+    if (failed.length) toast('Tidak dapat memuatkan ' + failed.join(', ') + '. Paparan mungkin lapuk.', 'err');
+    return !failed.length;
+  }
+
+  /* Baris jadual apabila tiada rekod ATAU gagal dimuat (dua keadaan berbeza). */
+  function emptyRow(key, cols, text, renderFn) {
+    var body = loadFailed[key]
+      ? [el('p', { class: 'load-error', role: 'alert', text: 'Data tidak dapat dimuatkan. Ini tidak bermaksud tiada rekod.' }),
+        el('button', { class: 'btn btn-ghost btn-sm', type: 'button', text: 'Cuba lagi', onclick: function () { reload([key], renderFn); } })]
+      : [text];
+    return el('tr', {}, [el('td', { colspan: String(cols), class: 'muted' }, body)]);
+  }
+
+  /* Papar 200 baris dahulu; senarai panjang melambatkan telefon. Jumlah dan CSV sentiasa guna semua baris. */
+  var ROW_STEP = 200;
+  var rowLimit = { members: ROW_STEP, ledger: ROW_STEP };
+  function moreRow(key, total, cols, renderFn) {
+    if (total <= rowLimit[key]) return null;
+    return el('tr', {}, [el('td', { colspan: String(cols) }, [
+      el('span', { class: 'muted small', text: rowLimit[key] + ' daripada ' + total + ' rekod dipaparkan. ' }),
+      el('button', { class: 'btn btn-ghost btn-sm', type: 'button', text: 'Tunjukkan ' + Math.min(ROW_STEP, total - rowLimit[key]) + ' lagi',
+        onclick: function () { rowLimit[key] += ROW_STEP; renderFn(); } })
+    ])]);
   }
 
   function membersById() {
@@ -134,7 +156,8 @@
     s.onerror = function () {
       s.remove();
       document.querySelectorAll('.chart-box').forEach(function (b) {
-        b.textContent = ''; b.append(el('p', { class: 'load-error', text: 'Carta tidak dapat dimuatkan. Data dalam tab Lejar tidak terjejas.' }));
+        // Kekalkan <canvas>: cubaan berikutnya (selepas sebarang tindakan) masih boleh melukis carta.
+        if (!b.querySelector('.load-error')) b.append(el('p', { class: 'load-error', text: 'Carta tidak dapat dimuatkan. Data dalam tab Lejar tidak terjejas.' }));
       });
     };
     document.head.appendChild(s);
@@ -142,6 +165,7 @@
 
   function renderCharts() {
     if (!window.Chart) { loadChartLib(); return; }
+    document.querySelectorAll('.chart-box .load-error').forEach(function (n) { n.remove(); });
     var NAVY = CHART_COLORS.navy, TEAL = CHART_COLORS.teal, AMBER = CHART_COLORS.amber, RED = CHART_COLORS.red;
 
     var counts = { PENDING_TREASURER: 0, VERIFIED: 0, REJECTED: 0 };
@@ -169,10 +193,13 @@
     }
 
     var types = ['ENTRANCE_FEE', 'SHARE_CAPITAL', 'SUBSCRIPTION_FEE', 'DIVIDEND_PAYOUT'];
-    var sums = types.map(function (t) {
-      return caches.ledger.filter(function (l) { return l.entry_type === t && l.verification_status !== 'REJECTED'; })
-        .reduce(function (acc, l) { return acc + ui.safeNum(l.amount_myr); }, 0);
-    });
+    // Disahkan dan menunggu tidak pernah dijumlahkan bersama. Kira dalam sen untuk elak ralat pembundaran.
+    function sumsFor(status) {
+      return types.map(function (t) {
+        return caches.ledger.filter(function (l) { return l.entry_type === t && l.verification_status === status; })
+          .reduce(function (acc, l) { return acc + Math.round(ui.safeNum(l.amount_myr) * 100); }, 0) / 100;
+      });
+    }
     var c2 = $('#chart-types');
     if (c2) {
       if (charts.types) charts.types.destroy();
@@ -180,16 +207,14 @@
         type: 'bar',
         data: {
           labels: types.map(function (t) { return ui.ENTRY_LABELS[t] || t; }),
-          datasets: [{
-            label: 'Jumlah (RM)',
-            data: sums,
-            backgroundColor: [NAVY, TEAL, NAVY, TEAL],
-            borderRadius: 6, maxBarThickness: 46
-          }]
+          datasets: [
+            { label: 'Disahkan (RM)', data: sumsFor('VERIFIED'), backgroundColor: NAVY, borderRadius: 6, maxBarThickness: 46 },
+            { label: 'Menunggu (RM)', data: sumsFor('PENDING_TREASURER'), backgroundColor: AMBER, borderRadius: 6, maxBarThickness: 46 }
+          ]
         },
         options: {
           responsive: true, maintainAspectRatio: false,
-          plugins: { legend: { display: false } },
+          plugins: { legend: { position: 'bottom', labels: { color: '#0F172A', font: { family: 'Inter', size: 11 } } } },
           scales: {
             x: { grid: { display: false }, ticks: { color: '#0F172A', font: { family: 'Inter', size: 11 } } },
             y: { beginAtZero: true, grid: { color: CHART_COLORS.line }, ticks: { color: '#5B6474', font: { family: 'JetBrains Mono', size: 10 },
@@ -255,10 +280,10 @@
     if (note) note.hidden = hasRole('SECRETARY');
 
     if (!caches.members.length) {
-      tbody.append(el('tr', {}, [el('td', { colspan: '6', class: 'muted', text: 'Tiada ahli berdaftar.' })]));
+      tbody.append(emptyRow('members', 6, 'Tiada ahli berdaftar.', renderMembers));
       return;
     }
-    caches.members.forEach(function (m) {
+    caches.members.slice(0, rowLimit.members).forEach(function (m) {
       var actions = el('div', { class: 'table-actions' });
       if (m.member_status === 'PENDING_REVIEW' && hasRole('SECRETARY') && m.auth_user_id !== userId()) {
         actions.append(
@@ -284,13 +309,14 @@
         el('td', {}, [actions])
       ]));
     });
+    tbody.append(moreRow('members', caches.members.length, 6, renderMembers) || '');
   }
 
   async function setMemberStatus(member, status) {
     try {
       await KOMIB.api.updateMemberStatus(member.member_id, status, userId());
       toast(ui.safeText(member.full_name) + ' → ' + ui.statusMeta(status).label, 'ok');
-      await reloadTab(renderMembers, renderSummary);
+      await reload(['members'], renderMembers, renderSummary);
     } catch (err) {
       toast('Gagal mengemas kini ahli: ' + ui.errText(err) +
         (hasRole('SECRETARY') ? '' : ' (hanya Setiausaha boleh mengesahkan ahli)'), 'err');
@@ -331,11 +357,11 @@
     if (exportBtn) exportBtn.hidden = !hasRole('TREASURER');
 
     if (!rows.length) {
-      tbody.append(el('tr', {}, [el('td', { colspan: '7', class: 'muted', text: 'Tiada rekod lejar untuk penapis ini.' })]));
+      tbody.append(emptyRow('ledger', 7, 'Tiada rekod lejar untuk penapis ini.', renderLedger));
       return;
     }
     var refs = sharedRefs();
-    rows.forEach(function (l) {
+    rows.slice(0, rowLimit.ledger).forEach(function (l) {
       var m = map[l.member_id] || {};
       var shared = Object.keys(refs[ui.safeText(l.receipt_ref).trim().toLowerCase()] || {}).length > 1;
       var actions = el('div', { class: 'table-actions' });
@@ -366,13 +392,14 @@
         el('td', {}, [actions])
       ]));
     });
+    tbody.append(moreRow('ledger', rows.length, 7, renderLedger) || '');
   }
 
   async function setLedgerStatus(row, status) {
     try {
       await KOMIB.api.setLedgerStatus(row.ledger_id, status, userId());
       toast('Resit ' + ui.safeText(row.receipt_ref) + ' → ' + ui.statusMeta(status).label, 'ok');
-      await reloadTab(renderLedger, renderSummary);
+      await reload(['ledger'], renderLedger, renderSummary, renderCharts);
     } catch (err) {
       toast('Gagal mengemas kini resit: ' + ui.errText(err), 'err');
     }
@@ -393,15 +420,21 @@
     }
   }
 
-  function exportCsv() {
+  async function exportCsv() {
     if (!hasRole('TREASURER')) {
       toast('Eksport CSV terhad kepada Bendahari.', 'err');
       return;
     }
-    var api = KOMIB.api;
+    var btn = $('#btn-export-csv');
+    ui.setBusy(btn, true);
+    // Sentiasa ambil data terkini; jangan sekali-kali eksport senarai lapuk atau tidak lengkap.
+    var fresh = await load(['ledger', 'members']);
+    ui.setBusy(btn, false);
+    if (!fresh) { toast('CSV tidak dieksport kerana data tidak lengkap. Cuba lagi.', 'err'); return; }
+    renderLedger(); renderSummary(); renderCharts();
     var rows = caches.ledger.slice().sort(function (a, b) { return ui.safeText(a.recorded_at).localeCompare(ui.safeText(b.recorded_at)); });
-    var csv = api.buildLedgerCsv(rows, membersById());
-    api.downloadCsv('komib-ledger-' + new Date().toISOString().slice(0, 10) + '.csv', csv);
+    var day = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kuala_Lumpur' });
+    KOMIB.api.downloadCsv('komib-ledger-' + day + '.csv', KOMIB.api.buildLedgerCsv(rows, membersById()));
     toast('CSV lejar dieksport (' + rows.length + ' baris).', 'ok');
   }
 
@@ -412,7 +445,7 @@
     if (!tbody) return;
     tbody.textContent = '';
     if (!caches.agm.length) {
-      tbody.append(el('tr', {}, [el('td', { colspan: '5', class: 'muted', text: 'Tiada laporan AGM.' })]));
+      tbody.append(emptyRow('agm', 5, 'Tiada laporan AGM.', renderAgm));
       return;
     }
     caches.agm.forEach(function (a) {
@@ -458,7 +491,7 @@
     try {
       await KOMIB.api.setAgmStatus(report.report_id, status);
       toast(ui.safeText(report.title) + ' → ' + ui.statusMeta(status).label, 'ok');
-      await reloadTab(renderAgm, renderSummary);
+      await reload(['agm'], renderAgm, renderSummary);
     } catch (err) {
       toast('Gagal kemas kini AGM: ' + ui.errText(err) +
         (status === 'AGM_ADOPTED' && !hasRole('SECRETARY') ? ' (hanya Setiausaha boleh menerbitkan laporan)' : ''), 'err');
@@ -511,7 +544,7 @@
     if (!tbody) return;
     tbody.textContent = '';
     if (!caches.inquiries.length) {
-      tbody.append(el('tr', {}, [el('td', { colspan: '6', class: 'muted', text: 'Tiada pertanyaan.' })]));
+      tbody.append(emptyRow('inquiries', 6, 'Tiada pertanyaan.', renderInquiries));
       return;
     }
     caches.inquiries.forEach(function (i) {
@@ -606,14 +639,15 @@
       ui.setBusy(btn, true);
       try {
         if (editId) {
-          await KOMIB.api.updateGalleryItem(editId, item);
-          toast('Item galeri dikemas kini.', 'ok');
+          var oldItem = caches.gallery.filter(function (g) { return g.gallery_id === editId; })[0] || {};
+          await KOMIB.api.updateGalleryItem(editId, item, file, oldItem.image_url);
+          toast(file ? 'Item dan imej galeri dikemas kini.' : 'Item galeri dikemas kini.', 'ok');
         } else {
           await KOMIB.api.createGalleryItem(item, file);
           toast('Item galeri ditambah (Draf) — terbitkan bila sedia.', 'ok');
         }
         clearGalleryForm();
-        await reloadTab(renderGalleryAdmin);
+        await reload(['gallery'], renderGalleryAdmin);
       } catch (err2) {
         toast('Gagal simpan galeri: ' + ui.errText(err2), 'err');
       } finally {
@@ -626,7 +660,7 @@
     try {
       await KOMIB.api.updateGalleryItem(g.gallery_id, { is_published: !g.is_published });
       toast(ui.safeText(g.title) + (g.is_published ? ' → Draf' : ' → Diterbitkan'), 'ok');
-      await reloadTab(renderGalleryAdmin);
+      await reload(['gallery'], renderGalleryAdmin);
     } catch (err) {
       toast('Gagal: ' + ui.errText(err), 'err');
     }
@@ -636,7 +670,7 @@
     try {
       await KOMIB.api.deleteGalleryItem(g.gallery_id);
       toast('Item galeri dipadam.', 'ok');
-      await reloadTab(renderGalleryAdmin);
+      await reload(['gallery'], renderGalleryAdmin);
     } catch (err) {
       toast('Gagal padam: ' + ui.errText(err), 'err');
     }
@@ -681,14 +715,17 @@
       ui.setBusy(btn, true);
       try {
         if (editId) {
-          await KOMIB.api.updateAgmMeta(editId, rep);
-          toast('Laporan AGM dikemas kini.', 'ok');
+          var oldRep = caches.agm.filter(function (a) { return a.report_id === editId; })[0] || {};
+          var changed = file || oldRep.title !== rep.title || Number(oldRep.session_year) !== rep.session_year || ui.safeText(oldRep.summary) !== rep.summary;
+          await KOMIB.api.updateAgmMeta(editId, rep, file, oldRep.file_storage_path);
+          toast((file ? 'Laporan dan fail PDF dikemas kini.' : 'Laporan AGM dikemas kini.') +
+            (changed && oldRep.approval_status === 'BOARD_APPROVED' ? ' Laporan kembali ke draf dan perlu diluluskan semula.' : ''), 'ok');
         } else {
           await KOMIB.api.createAgmReport(rep, file);
           toast('Laporan AGM ditambah (Draf).', 'ok');
         }
         clearAgmForm();
-        await reloadTab(renderAgm, renderSummary);
+        await reload(['agm'], renderAgm, renderSummary);
       } catch (err2) {
         toast('Gagal simpan AGM: ' + ui.errText(err2), 'err');
       } finally {
@@ -701,7 +738,7 @@
     try {
       await KOMIB.api.deleteAgmReport(a.report_id);
       toast('Laporan AGM dipadam.', 'ok');
-      await reloadTab(renderAgm, renderSummary);
+      await reload(['agm'], renderAgm, renderSummary);
     } catch (err) {
       toast('Gagal padam: ' + ui.errText(err), 'err');
     }
@@ -845,7 +882,7 @@
         await KOMIB.api.saveService(svc);
         toast(svc.service_id ? 'Perkhidmatan dikemas kini.' : 'Perkhidmatan ditambah.', 'ok');
         clearSvcForm();
-        await reloadTab(renderServicesAdmin);
+        await reload(['services'], renderServicesAdmin);
       } catch (err) {
         toast('Gagal simpan: ' + ui.errText(err), 'err');
       } finally {
@@ -861,7 +898,7 @@
         description: s.description, sort_order: s.sort_order, is_active: !s.is_active
       });
       toast(ui.safeText(s.title) + (s.is_active ? ' → Tidak aktif' : ' → Aktif'), 'ok');
-      await reloadTab(renderServicesAdmin);
+      await reload(['services'], renderServicesAdmin);
     } catch (err) {
       toast('Gagal: ' + ui.errText(err), 'err');
     }
@@ -871,7 +908,7 @@
     try {
       await KOMIB.api.deleteService(s.service_id);
       toast('Perkhidmatan dipadam.', 'ok');
-      await reloadTab(renderServicesAdmin);
+      await reload(['services'], renderServicesAdmin);
     } catch (err) {
       toast('Gagal padam: ' + ui.errText(err), 'err');
     }
@@ -935,14 +972,10 @@
 
   /* ------------------------------ Render --------------------------------- */
 
-  async function reloadTab() {
-    var fns = Array.prototype.slice.call(arguments);
-    try {
-      await loadAll();
-      fns.forEach(function (fn) { fn(); });
-    } catch (err) {
-      toast('Gagal memuatkan data: ' + ui.errText(err), 'err');
-    }
+  /* Selepas sesuatu tindakan: muat semula jadual berkaitan sahaja, kemudian lukis semula. */
+  async function reload(keys) {
+    await load(keys);
+    Array.prototype.slice.call(arguments, 1).forEach(function (fn) { fn(); });
   }
 
   async function render(state) {
@@ -960,11 +993,7 @@
     renderIdentity();
     var auditTab = $('#tabbtn-audit');
     if (auditTab) auditTab.hidden = !KOMIB.api.canReadAudit(state.boardRole);
-    try {
-      await loadAll();
-    } catch (err) {
-      toast('Gagal memuatkan data konsol: ' + ui.errText(err), 'err');
-    }
+    await load();
     renderSummary();
     renderMembers();
     renderLedger();
@@ -987,5 +1016,5 @@
     if (btnExport) btnExport.addEventListener('click', exportCsv);
   });
 
-  KOMIB.admin = { render: render, reload: reloadTab };
+  KOMIB.admin = { render: render, reload: reload };
 })();
