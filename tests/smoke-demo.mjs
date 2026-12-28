@@ -260,5 +260,25 @@ await A.signIn('secretary@komib.local', 'demo1234');
 check('Setiausaha tidak boleh terbit terus daripada draf', await rejects(() => A.setAgmStatus(d10.report_id, 'AGM_ADOPTED')));
 check('Setiausaha tidak boleh membuka semula laporan adopted', await rejects(() => A.setAgmStatus('a-1', 'DRAFT')));
 
+console.log('\n== MIGRASI 011: SUIS KUTIPAN (DEMO) ==');
+const tx = (id) => document.getElementById(id).textContent;
+await A.signIn('secretary@komib.local', 'demo1234');
+check('Setiausaha tidak boleh ubah suis kutipan', await rejects(() => A.updateTenantSettings({ collections_open: false })));
+await A.signIn('sysadmin@komib.local', 'demo1234');
+await window.KOMIB.guard.refreshAndRoute(); await sleep(500);
+check('Kotak suis mencerminkan keadaan terbuka', document.getElementById('set-collections').checked);
+await A.updateTenantSettings({ collections_open: false });
+await A.signIn('ahli@komib.local', 'demo1234');
+await window.KOMIB.guard.refreshAndRoute(); await sleep(300);
+check('Tertutup: borang resit disembunyikan untuk ahli aktif', document.getElementById('receipt-form').hidden && !document.getElementById('receipt-closed').hidden);
+const p11 = await A.getMyProfile();
+check('Tertutup: API menolak resit', await rejects(() => A.uploadReceipt(p11, { entry_type: 'SHARE_CAPITAL', amount_myr: 1, receipt_ref: 'X11' }, { size: 1, type: 'image/png', name: 'x.png' })));
+await A.signOut(); await window.KOMIB.guard.refreshAndRoute(); await sleep(300);
+check('Tertutup: label Daftar Minat', tx('hero-register') === 'Daftar Minat' && tx('register-submit') === 'Hantar Minat' && document.querySelector('#nav-auth .btn-primary').textContent === 'Daftar Minat');
+await A.signIn('sysadmin@komib.local', 'demo1234');
+await A.updateTenantSettings({ collections_open: true });
+await A.signOut(); await window.KOMIB.guard.refreshAndRoute(); await sleep(300);
+check('Terbuka: label Daftar Ahli dan borang resit kembali', tx('hero-register') === 'Daftar Ahli' && !document.getElementById('register-sub-open').hidden);
+
 console.log(`\n=== KEPUTUSAN: ${pass} LULUS / ${fail} GAGAL ===`);
 process.exit(fail ? 1 : 0);

@@ -699,6 +699,9 @@
     $('#set-name') && ($('#set-name').value = ui.safeText(t.coop_name));
     $('#set-skm') && ($('#set-skm').value = ui.safeText(t.skm_reg_no, ''));
     $('#set-tagline') && ($('#set-tagline').value = ui.safeText(t.tagline, ''));
+    // Kotak hanya aktif selepas migrasi 011 (lajur wujud pada tenant).
+    var gate = $('#set-collections');
+    if (gate) { gate.checked = KOMIB.api.collectionsOpen(t); gate.disabled = t.collections_open === undefined; }
     if ($('#set-primary') && /^#[0-9a-fA-F]{6}$/.test(ui.safeText(t.primary_hex))) $('#set-primary').value = t.primary_hex;
     if ($('#set-accent') && /^#[0-9a-fA-F]{6}$/.test(ui.safeText(t.accent_hex))) $('#set-accent').value = t.accent_hex;
   }
@@ -717,6 +720,15 @@
         accent_hex: $('#set-accent').value
       };
       if (!patch.coop_name) { toast('Nama koperasi diperlukan.', 'err'); return; }
+      var gate = $('#set-collections');
+      var wasOpen = KOMIB.api.collectionsOpen(current.tenant);
+      if (gate && !gate.disabled && gate.checked !== wasOpen) {
+        if (gate.checked && !window.confirm('Buka kutipan? Ahli aktif akan boleh menghantar resit bayaran. Teruskan hanya jika SKM telah memberi kebenaran bertulis.')) {
+          gate.checked = false;
+          return;
+        }
+        patch.collections_open = gate.checked;
+      }
       var btn = f.querySelector('button[type="submit"]');
       ui.setBusy(btn, true);
       try {

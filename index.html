@@ -46,7 +46,7 @@
         <a href="#home">Utama</a>
         <a href="#services">Perkhidmatan</a>
         <a href="#knowledge">Pusat Ilmu AI</a>
-        <a href="#register">Keahlian</a>
+        <a href="#register" id="nav-register">Daftar Minat</a>
         <a href="#gallery">Galeri</a>
         <a href="#agm">AGM</a>
         <a href="#login">Log Masuk</a>
@@ -77,7 +77,7 @@
             <span class="hero-chip">White-Label Multi-Tenant</span>
           </div>
           <div class="hero-actions">
-            <a class="btn btn-primary btn-tactile" href="#register">Daftar Ahli</a>
+            <a class="btn btn-primary btn-tactile" href="#register" id="hero-register">Daftar Minat</a>
             <a class="btn btn-ghost btn-tactile" href="#services">Pertanyaan Perkhidmatan</a>
           </div>
         </div>
@@ -130,13 +130,14 @@
       <!-- Pendaftaran ahli -->
       <section id="register" class="section container">
         <div class="section-head">
-          <h2>Pendaftaran Ahli</h2>
-          <p class="section-sub">Permohonan anda akan berstatus <strong>Menunggu Semakan</strong> sehingga disahkan oleh Setiausaha 7-ALK.</p>
+          <h2 id="register-title">Daftar Minat Keahlian</h2>
+          <p class="section-sub" id="register-sub-closed">KOMIB masih dalam proses pendaftaran dengan SKM. Borang ini merekod minat anda sahaja: ia <strong>bukan</strong> permohonan keahlian rasmi dan <strong>tiada bayaran diperlukan</strong>.</p>
+          <p class="section-sub" id="register-sub-open" hidden>Permohonan anda akan berstatus <strong>Menunggu Semakan</strong> sehingga disahkan oleh Setiausaha 7-ALK.</p>
         </div>
         <div class="card card-elevate" style="max-width:640px">
           <div class="login-brand">
             <img src="icons/Logo_Rasmi_KOMIB_2026.png" alt="Logo Rasmi KOMIB 2026" />
-            <div class="small muted">Permohonan keahlian — disemak oleh Setiausaha 7-ALK</div>
+            <div class="small muted" id="register-brand-note">Daftar minat — bukan permohonan keahlian rasmi</div>
           </div>
           <form id="register-form" novalidate>
             <div class="form-grid">
@@ -157,7 +158,7 @@
                 <input class="input" id="reg-password" name="password" type="password" required minlength="8" autocomplete="new-password" placeholder="Min. 8 aksara" />
               </div>
               <div class="field full">
-                <button class="btn btn-primary btn-tactile" type="submit">Hantar Permohonan</button>
+                <button class="btn btn-primary btn-tactile" type="submit" id="register-submit">Hantar Minat</button>
               </div>
             </div>
             <p class="form-note" style="margin-top:14px">🔒 Privasi: kami <strong>tidak meminta</strong> No. Kad Pengenalan, nombor akaun bank atau sebarang maklumat PII sensitif dalam borang ini. Kata laluan anda diuruskan oleh Supabase Auth.</p>
@@ -253,8 +254,9 @@
             <div class="card card-elevate" id="member-profile"></div>
             <div class="card card-elevate" style="margin-top:18px">
               <h3>Muat Naik Resit</h3>
-              <p class="small muted">Resit syer/yuran ke bucket peribadi <span class="mono">komib-receipts</span> (PDF/JPG/PNG, maks 5 MB). Bendahari akan mengesahkan.</p>
-              <form id="receipt-form" novalidate>
+              <p id="receipt-closed"><strong>Kutipan belum dibuka.</strong> KOMIB masih dalam proses pendaftaran dengan SKM. Jangan buat sebarang bayaran syer atau yuran buat masa ini.</p>
+              <p class="small muted" id="receipt-help" hidden>Resit syer/yuran ke bucket peribadi <span class="mono">komib-receipts</span> (PDF/JPG/PNG, maks 5 MB). Bendahari akan mengesahkan.</p>
+              <form id="receipt-form" novalidate hidden>
                 <div class="field" style="margin-bottom:10px">
                   <label class="label" for="receipt-type">Jenis Entri *</label>
                   <select class="input" id="receipt-type" required>
@@ -507,6 +509,12 @@
                     <div class="field full">
                       <label class="label" for="set-tagline">Tagline</label>
                       <textarea class="input" id="set-tagline" maxlength="200" placeholder="Tagline paparan hero…"></textarea>
+                    </div>
+                    <div class="field full">
+                      <label class="label" style="display:flex;align-items:center;gap:8px" for="set-collections">
+                        <input type="checkbox" id="set-collections" style="width:24px;height:24px" /> Kutipan dibuka (selepas kebenaran SKM)
+                      </label>
+                      <p class="hint">Tertutup: ahli tidak boleh menghantar resit dan portal memaparkan "Daftar Minat". Perubahan ini direkod dalam audit.</p>
                     </div>
                     <div class="field full">
                       <button class="btn btn-primary btn-tactile" type="submit">Simpan Tetapan</button>

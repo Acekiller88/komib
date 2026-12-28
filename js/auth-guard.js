@@ -64,7 +64,7 @@
     } else {
       host.append(
         el('a', { class: 'btn btn-ghost btn-sm btn-tactile', href: '#login', text: 'Log Masuk' }),
-        el('a', { class: 'btn btn-primary btn-sm btn-tactile', href: '#register', text: 'Daftar Ahli' })
+        el('a', { class: 'btn btn-primary btn-sm btn-tactile', href: '#register', text: KOMIB.api.collectionsOpen(state.tenant) ? 'Daftar Ahli' : 'Daftar Minat' })
       );
     }
   }
@@ -99,11 +99,16 @@
       }
     }
 
+    var open = KOMIB.api.collectionsOpen(state.tenant);
+    var closedNote = $('#receipt-closed');
+    if (closedNote) closedNote.hidden = open;
+    var receiptHelp = $('#receipt-help');
+    if (receiptHelp) receiptHelp.hidden = !open;
     var receiptForm = $('#receipt-form');
     if (receiptForm) {
-      receiptForm.hidden = !isActive;
+      receiptForm.hidden = !isActive || !open;
       Array.prototype.forEach.call(receiptForm.querySelectorAll('input, select, button'), function (field) {
-        field.disabled = !isActive;
+        field.disabled = !isActive || !open;
       });
     }
 
@@ -140,10 +145,12 @@
       toast('Gagal memuatkan lejar: ' + ui.errText(err), 'err');
     }
     if (!rows.length) {
-      var canUpload = Boolean(state.profile && state.profile.member_status === 'ACTIVE');
+      var isActive = Boolean(state.profile && state.profile.member_status === 'ACTIVE');
+      var canUpload = isActive && KOMIB.api.collectionsOpen(state.tenant);
       tbody.append(el('tr', {}, [el('td', { colspan: '6', class: 'empty-cell' }, [ui.emptyState(
-        canUpload ? 'Tiada rekod lejar' : 'Lejar belum tersedia',
-        canUpload ? 'Muat naik resit pertama anda untuk bermula.' : 'Lejar akan tersedia selepas keahlian disahkan.',
+        isActive ? 'Tiada rekod lejar' : 'Lejar belum tersedia',
+        canUpload ? 'Muat naik resit pertama anda untuk bermula.'
+          : isActive ? 'Kutipan belum dibuka. Tiada bayaran diperlukan buat masa ini.' : 'Lejar akan tersedia selepas keahlian disahkan.',
         canUpload ? { label: 'Pergi ke borang resit', onclick: function () { var f = $('#receipt-ref'); if (f) { f.scrollIntoView({ behavior: 'smooth', block: 'center' }); f.focus(); } } } : null
       )])]));
       return;
@@ -228,6 +235,7 @@
       if (setView('public') && publicRendered) { renderPublicSections(); renderServices(); }
     }
     renderNavAuth();
+    renderRegistrationMode();
     renderModeBanner();
     renderBrandFromTenant();
   }
@@ -283,6 +291,23 @@
     if (heroTag && t.tagline) heroTag.textContent = t.tagline;
     if (skmEl) skmEl.textContent = skm;
     if (footerEl) footerEl.textContent = skm + ' · Entiti berasingan daripada MIMOS Academy Sdn. Bhd.';
+  }
+
+  /* "Daftar Minat" selagi kutipan tertutup; "Daftar Ahli" selepas dibuka.
+     HTML statik memaparkan versi tertutup, jadi kegagalan memuat tenant kekal selamat. */
+  function renderRegistrationMode() {
+    var open = KOMIB.api.collectionsOpen(state.tenant);
+    var text = {
+      '#nav-register': open ? 'Keahlian' : 'Daftar Minat',
+      '#hero-register': open ? 'Daftar Ahli' : 'Daftar Minat',
+      '#register-title': open ? 'Pendaftaran Ahli' : 'Daftar Minat Keahlian',
+      '#register-brand-note': open ? 'Permohonan keahlian — disemak oleh Setiausaha 7-ALK' : 'Daftar minat — bukan permohonan keahlian rasmi',
+      '#register-submit': open ? 'Hantar Permohonan' : 'Hantar Minat'
+    };
+    Object.keys(text).forEach(function (sel) { var n = $(sel); if (n) n.textContent = text[sel]; });
+    var subOpen = $('#register-sub-open'), subClosed = $('#register-sub-closed');
+    if (subOpen) subOpen.hidden = !open;
+    if (subClosed) subClosed.hidden = open;
   }
 
   /* Paparan awam: katalog perkhidmatan dinamik (coop_services.is_active) */
@@ -358,7 +383,8 @@
         if (result && result.needsEmailConfirm) {
           toast('Pendaftaran dihantar — sila sahkan emel anda, kemudian log masuk.', 'info');
         } else {
-          toast('Pendaftaran berjaya — status Menunggu Semakan oleh Setiausaha.', 'ok');
+          toast(KOMIB.api.collectionsOpen(state.tenant) ? 'Pendaftaran berjaya — status Menunggu Semakan oleh Setiausaha.'
+            : 'Minat anda direkodkan. Tiada bayaran diperlukan; kami akan maklumkan apabila pendaftaran dibuka.', 'ok');
         }
         form.reset();
         await refreshAndRoute();
