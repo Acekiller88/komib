@@ -11,13 +11,13 @@
       ['Bagaimana ketiga-tiganya berkait?', 'LLM ialah salah satu jenis model AI. AI generatif pula merangkumi pelbagai model yang menghasilkan kandungan, termasuk LLM, model imej dan model audio.'],
       ['Perkara penting', 'LLM tidak memahami dunia seperti manusia. Jawapannya dijana berdasarkan corak dalam data latihan dan konteks. Semak fakta, tarikh, angka, sumber dan kod sebelum digunakan.']
     ]},
-    {id:'senarai-llm',cat:'Asas AI',title:'Contoh model LLM dan penyedia yang wajar diketahui',read:'7 min',lead:'Ekosistem LLM merangkumi model komersial dan model terbuka. Nama serta keupayaannya berubah dari semasa ke semasa.',body:[
-      ['OpenAI', 'Keluarga GPT digunakan untuk tugasan bahasa, penaakulan, analisis dan pembangunan aplikasi. Pilihan model dan ciri berbeza mengikut produk serta API.'],
-      ['Google', 'Keluarga Gemini merangkumi model untuk tugasan teks, imej, audio, video dan konteks panjang, bergantung pada versi yang ditawarkan.'],
-      ['Anthropic', 'Keluarga Claude digunakan untuk penulisan, analisis dokumen, penaakulan dan tugasan pembangunan perisian.'],
-      ['Meta', 'Keluarga Llama menyediakan model yang boleh digunakan melalui pelbagai penyedia dan persekitaran. Lesen serta syarat penggunaan perlu disemak bagi setiap versi.'],
-      ['DeepSeek, Mistral dan Alibaba', 'DeepSeek, Mistral (Mistral/ Mixtral) dan Qwen ialah contoh keluarga model daripada penyedia lain. Ketersediaan, lesen, prestasi dan kaedah hos berbeza.'],
-      ['Cara memilih', 'Bandingkan ketepatan bagi tugasan sebenar, sokongan bahasa Melayu, kos penggunaan, kelajuan, had konteks, privasi, integrasi, lesen dan keperluan menjalankan model secara setempat. Jangan pilih berdasarkan penanda aras semata-mata.']
+    {id:'senarai-llm',cat:'Asas AI',title:'Contoh model LLM daripada penyedia utama',read:'7 min',lead:'Terdapat pelbagai model LLM yang ditawarkan secara komersial atau dengan pemberat model terbuka. Nama, ciri dan keupayaannya berubah mengikut versi.',body:[
+      ['OpenAI', 'Model GPT menyokong pelbagai tugasan seperti pemprosesan bahasa, penaakulan, analisis dan pembangunan aplikasi. Pilihan model serta ciri yang tersedia bergantung pada produk dan API.'],
+      ['Google', 'Model Gemini menyokong tugasan yang melibatkan teks, imej, audio, video dan konteks panjang, bergantung pada versi yang tersedia.'],
+      ['Anthropic', 'Model Claude digunakan untuk penulisan, analisis dokumen, penaakulan dan pembangunan perisian.'],
+      ['Meta', 'Model Llama boleh digunakan melalui pelbagai penyedia dan persekitaran. Semak lesen serta syarat penggunaan bagi setiap versi sebelum menggunakannya.'],
+      ['DeepSeek, Mistral dan Alibaba', 'DeepSeek, Mistral dan Qwen ialah antara keluarga model daripada penyedia lain. Ketersediaan, lesen, prestasi dan pilihan pengehosan berbeza mengikut model.'],
+      ['Cara memilih', 'Bandingkan prestasi berdasarkan tugasan sebenar, mutu Bahasa Melayu, kos, kelajuan, had konteks, privasi, integrasi, lesen dan keperluan menjalankan model pada infrastruktur sendiri. Jangan pilih berdasarkan penanda aras semata-mata.']
     ]},
     {id:'pilih-model-ai',cat:'Asas AI',title:'Cara memilih model AI mengikut tugasan',read:'5 min',lead:'Model paling mahal atau paling baharu tidak semestinya pilihan terbaik untuk setiap kerja.',body:[
       ['Tetapkan hasil yang diperlukan', 'Nyatakan sama ada tugasan memerlukan ringkasan, analisis, pengekstrakan data, penulisan, penghasilan kod, pemprosesan imej atau carian maklumat.'],
@@ -40,21 +40,21 @@
       ['Arahan asas', 'Antara arahan lazim ialah pwd untuk melihat direktori semasa, ls untuk menyenaraikan fail, cd untuk menukar direktori dan git status untuk menyemak keadaan repositori.'],
       ['Amaran keselamatan', 'Fahami arahan sebelum melaksanakannya. Berhati-hati dengan arahan yang memadam fail, mengubah kebenaran, memuat turun dan menjalankan skrip, atau menggunakan akses pentadbir.']
     ]},
-    {id:'ai-skills',cat:'AI & Automasi',title:'Apakah AI Skills dan bagaimana ia digunakan?',read:'6 min',lead:'AI Skills ialah set arahan dan bahan rujukan yang membantu agen melaksanakan tugasan khusus secara konsisten.',body:[
+    {id:'ai-skills',cat:'AI & Automasi',title:'Apakah AI Skills dan bagaimana ia digunakan?',read:'6 min',lead:'AI Skills ialah himpunan arahan dan bahan rujukan yang membantu agen AI melaksanakan tugasan khusus secara konsisten.',body:[
       ['Konsep asas', 'Dalam sesetengah platform agen, skill ialah pakej arahan, prosedur dan bahan sokongan untuk tugasan tertentu. Contohnya, menyemak kod, menyediakan laporan atau memproses dokumen mengikut format organisasi.'],
       ['Kandungan skill', 'Skill boleh mengandungi tujuan, langkah kerja, peraturan, contoh input dan output, templat serta rujukan. Sesetengah platform turut menyokong skrip atau alat khusus.'],
       ['Bezakan skill dengan model', 'Model ialah enjin AI yang menjana respons. Skill pula membekalkan kaedah kerja dan konteks khusus. Skill tidak semestinya model baharu atau program yang berjalan sendiri.'],
       ['Amalan pembangunan', 'Tulis arahan yang khusus, nyatakan had penggunaan, gunakan contoh yang mewakili kes sebenar dan uji dengan input biasa serta input luar jangka.'],
       ['Kawalan keselamatan', 'Semak sumber skill sebelum memasangnya. Jangan jalankan skrip atau arahan yang tidak difahami dan jangan benarkan skill mengakses rahsia atau sistem tanpa keperluan yang sah.']
     ]},
-    {id:'ai-agent',cat:'AI & Automasi',title:'Apa itu AI Agent dan bagaimana ia berfungsi?',read:'7 min',lead:'AI Agent menggunakan model AI bersama arahan, konteks dan alat untuk menyelesaikan tugasan melalui beberapa langkah.',body:[
+    {id:'ai-agent',cat:'AI & Automasi',title:'Apa itu AI Agent dan bagaimana ia berfungsi?',read:'7 min',lead:'AI Agent (agen AI) menggabungkan model AI, arahan, konteks dan alat untuk melaksanakan tugasan yang melibatkan beberapa langkah.',body:[
       ['Komponen utama', 'Sebuah agen lazimnya mempunyai model, arahan atau objektif, konteks, memori kerja dan akses kepada alat seperti carian, pangkalan data atau sistem luaran. Reka bentuk sebenar berbeza mengikut platform.'],
       ['Aliran kerja', 'Agen menerima matlamat, merancang langkah, menggunakan alat yang dibenarkan, menilai hasil dan menentukan tindakan seterusnya. Sesetengah tugasan memerlukan pengesahan manusia.'],
       ['Contoh penggunaan', 'Agen boleh membantu mencari maklumat dalam dokumen, menyusun isu sokongan pelanggan, mencadangkan pembaikan kod atau menyediakan draf laporan daripada sumber yang dibenarkan.'],
       ['Agen bukan pekerja tanpa had', 'Agen boleh tersilap, salah mentafsir arahan atau menggunakan alat secara tidak sesuai. Tetapkan skop, had tindakan, kebenaran minimum dan rekod audit.'],
       ['Bila sesuai digunakan?', 'Gunakan agen apabila tugasan mempunyai beberapa langkah yang jelas dan alat yang diperlukan boleh dikawal. Untuk tugasan mudah, automasi biasa atau prompt tunggal mungkin lebih sesuai.']
     ]},
-    {id:'multi-agent',cat:'AI & Automasi',title:'Sistem multi-agent: apabila beberapa agen bekerjasama',read:'7 min',lead:'Sistem multi-agent membahagikan tugasan kepada beberapa agen dengan peranan yang berbeza.',body:[
+    {id:'multi-agent',cat:'AI & Automasi',title:'Sistem multi-agent: apabila beberapa agen bekerjasama',read:'7 min',lead:'Sistem multi-agent melibatkan beberapa agen AI yang bekerjasama dengan peranan dan tanggungjawab berbeza.',body:[
       ['Konsep', 'Multi-agent system menggunakan dua atau lebih agen yang berinteraksi untuk mencapai matlamat. Setiap agen boleh mempunyai peranan, arahan, alat dan skop kerja tersendiri.'],
       ['Contoh pembahagian tugas', 'Satu agen mencari sumber, agen kedua menganalisis maklumat, agen ketiga menyemak fakta dan agen penyelaras menyusun hasil akhir.'],
       ['Kelebihan', 'Pendekatan ini boleh membantu memisahkan tugasan kompleks, menjalankan kerja secara selari dan menyediakan semakan silang.'],
@@ -63,16 +63,16 @@
     ]},
     {id:'github-asas',cat:'Pembangunan Perisian',title:'Git dan GitHub: asas kawalan versi untuk projek digital',read:'7 min',lead:'Git merekod perubahan kod, manakala GitHub menyediakan platform untuk menyimpan repositori dan bekerjasama.',body:[
       ['Apa itu Git?', 'Git ialah sistem kawalan versi teragih. Ia merekod perubahan fail supaya pembangun boleh menjejak sejarah, membandingkan versi dan kembali kepada keadaan terdahulu.'],
-      ['Apa itu GitHub?', 'GitHub ialah platform hos repositori Git dengan ciri kerjasama seperti isu, pull request, semakan kod, projek dan automasi GitHub Actions.'],
+      ['Apa itu GitHub?', 'GitHub ialah platform untuk menyimpan repositori Git dan bekerjasama melalui ciri seperti Issues, Pull Requests, semakan kod, Projects dan GitHub Actions.'],
       ['Istilah penting', 'Repository ialah tempat menyimpan projek. Commit ialah rekod perubahan. Branch ialah cabang kerja. Pull request ialah cadangan menggabungkan perubahan untuk disemak. Merge menggabungkan perubahan ke cabang sasaran.'],
       ['Aliran kerja lazim', 'Pembangun membuat branch, mengubah kod, menjalankan ujian, membuat commit dan membuka pull request. Rakan sepasukan menyemak perubahan sebelum ia digabungkan.'],
-      ['Keselamatan repositori', 'Jangan masukkan API key, kata laluan atau fail rahsia ke repositori. Gunakan secret management, semak kebergantungan dan aktifkan perlindungan branch serta semakan kod mengikut keperluan.']
+      ['Keselamatan repositori', 'Jangan masukkan API key, kata laluan atau fail rahsia ke repositori. Gunakan pengurusan rahsia, semak kebergantungan perisian dan aktifkan perlindungan branch serta semakan kod.']
     ]},
     {id:'vercel-deploy',cat:'Pembangunan Perisian',title:'Deployment aplikasi menggunakan Vercel',read:'6 min',lead:'Vercel memudahkan penerbitan aplikasi web dan menyediakan aliran kerja deployment yang berkait dengan Git.',body:[
-      ['Apa itu deployment?', 'Deployment ialah proses menerbitkan aplikasi supaya boleh diakses melalui persekitaran tertentu. Ia lazimnya melibatkan binaan aplikasi, konfigurasi, hos dan domain.'],
-      ['Peranan Vercel', 'Vercel menyediakan platform untuk membina dan menerbitkan aplikasi web. Ia menyokong integrasi repositori, deployment preview, domain, pemboleh ubah persekitaran dan fungsi pelayan mengikut rangka kerja serta pelan.'],
+      ['Apa itu deployment?', 'Deployment ialah proses menyediakan dan menerbitkan aplikasi ke persekitaran sasaran supaya boleh digunakan. Ia lazimnya melibatkan binaan aplikasi, konfigurasi, hos dan domain.'],
+      ['Peranan Vercel', 'Vercel ialah platform untuk membina, mengehos dan menerbitkan aplikasi web. Ia menyokong integrasi repositori, deployment preview, domain, pemboleh ubah persekitaran dan fungsi pelayan mengikut rangka kerja serta pelan.'],
       ['Aliran kerja Git', 'Apabila repositori disambungkan, perubahan pada branch boleh menghasilkan deployment preview. Perubahan pada branch produksi yang ditetapkan boleh mencetuskan deployment produksi. Tetapan sebenar bergantung pada konfigurasi projek.'],
-      ['Environment variables', 'Simpan konfigurasi dan rahsia di bahagian tetapan persekitaran Vercel. Bezakan nilai Development, Preview dan Production. Jangan letakkan rahsia dalam kod frontend atau repositori.'],
+      ['Environment variables', 'Simpan konfigurasi dan nilai rahsia dalam tetapan Environment Variables di Vercel. Bezakan nilai Development, Preview dan Production. Jangan letakkan rahsia dalam kod frontend atau repositori.'],
       ['Semakan sebelum penerbitan', 'Uji preview, semak log binaan, pastikan pemboleh ubah persekitaran betul, uji fungsi utama dan sediakan kaedah rollback jika berlaku masalah.']
     ]},
     {id:'cicd',cat:'Pembangunan Perisian',title:'CI/CD: automasi ujian dan penerbitan perisian',read:'6 min',lead:'CI/CD membantu pasukan mengesan masalah lebih awal dan menerbitkan perubahan dengan proses yang konsisten.',body:[
@@ -82,7 +82,7 @@
       ['Kawalan penting', 'Gunakan perlindungan branch, secret yang disimpan dengan selamat, akses minimum, ujian automatik dan kelulusan untuk perubahan berisiko tinggi.'],
       ['Manfaat', 'CI/CD mengurangkan kerja manual berulang, meningkatkan kebolehkesanan dan membantu pasukan mengesan ralat sebelum aplikasi digunakan pengguna.']
     ]},
-    {id:'ancaman-siber-ai',cat:'Keselamatan Siber',title:'Ancaman siber yang dipertingkatkan dengan AI',read:'7 min',lead:'AI boleh digunakan untuk tujuan pertahanan, tetapi turut memudahkan penjenayah menghasilkan serangan yang lebih meyakinkan.',body:[
+    {id:'ancaman-siber-ai',cat:'Keselamatan Siber',title:'Ancaman siber yang dipertingkatkan dengan AI',read:'7 min',lead:'AI boleh membantu usaha keselamatan siber, tetapi turut disalahgunakan untuk menghasilkan serangan yang lebih meyakinkan.',body:[
       ['Phishing yang lebih meyakinkan', 'Penyerang boleh menggunakan AI untuk menghasilkan e-mel, mesej dan laman palsu dengan bahasa yang kemas serta disesuaikan kepada sasaran. Jangan bergantung pada kesalahan ejaan untuk mengenal pasti penipuan.'],
       ['Deepfake suara dan video', 'Audio atau video sintetik boleh menyamar sebagai individu yang dikenali. Sahkan arahan sensitif seperti pindahan wang atau perkongsian akses melalui saluran kedua yang telah ditetapkan.'],
       ['Automasi serangan', 'AI boleh membantu penyerang menyelidik sasaran, menghasilkan variasi mesej dan mempercepat kerja tertentu. Organisasi perlu mengukuhkan pemantauan, tampalan keselamatan dan kawalan identiti.'],
@@ -103,7 +103,7 @@
       ['Lindungi akaun', 'Gunakan pengesahan berbilang faktor, akaun organisasi yang diuruskan, akses minimum dan proses keluar pengguna.'],
       ['Tanggungjawab pengguna', 'Jangan masukkan kata laluan, kunci API, maklumat pelanggan atau dokumen sulit ke alat awam tanpa kebenaran yang sewajarnya. Semak output sebelum dikongsi.']
     ]},
-    {id:'semak-output-ai',cat:'Penggunaan AI',title:'Cara menyemak fakta dan hasil kerja yang dijana AI',read:'5 min',lead:'Output AI ialah bahan untuk dinilai, bukan bukti bahawa sesuatu maklumat itu benar.',body:[
+    {id:'semak-output-ai',cat:'Penggunaan AI',title:'Cara menyemak fakta dan hasil kerja yang dijana AI',read:'5 min',lead:'Hasil AI perlu disemak; jawapan yang kelihatan meyakinkan tidak semestinya tepat.',body:[
       ['Semak sumber asal', 'Buka dokumen, laman rasmi atau rekod asal. Pastikan petikan dan pautan benar-benar menyokong kenyataan yang dibuat.'],
       ['Semak angka dan tarikh', 'Kira semula nilai penting, semak unit, tempoh masa, nama organisasi dan versi produk.'],
       ['Uji kod', 'Jalankan kod dalam persekitaran ujian yang selamat. Semak kebergantungan, lesen, pengendalian ralat dan risiko keselamatan.'],
@@ -112,7 +112,7 @@
     ]}
   ];
   var tips = [
-    'Jangan masukkan kata laluan, token atau API key ke dalam prompt AI.',
+    'Jangan masukkan kata laluan, token akses atau kunci API ke dalam arahan AI.',
     'Semak sumber asal sebelum menggunakan fakta yang dijana oleh model.',
     'Nyatakan hasil yang diperlukan sebelum menulis prompt.',
     'Gunakan data contoh apabila menguji aplikasi AI.',
@@ -122,7 +122,7 @@
     'Jangan jalankan arahan terminal yang tidak difahami.',
     'Semak perubahan kod sebelum meluluskan pull request.',
     'Gunakan branch berasingan untuk kerja pembangunan.',
-    'Pastikan fail .env tidak dimasukkan ke repositori awam.',
+    'Pastikan fail .env tidak dimuat naik ke repositori Git.',
     'Simpan rahsia dalam pengurus rahsia atau tetapan persekitaran platform.',
     'Uji deployment preview sebelum menerbitkan ke produksi.',
     'Semak log binaan apabila deployment gagal.',
@@ -146,7 +146,7 @@
   var faqs = [
     ['Apakah perbezaan AI, machine learning dan deep learning?', 'AI ialah bidang luas yang membangunkan sistem pintar. Machine learning ialah pendekatan AI yang belajar corak daripada data. Deep learning ialah cabang machine learning yang menggunakan rangkaian neural berlapis.'],
     ['Adakah semua model AI ialah LLM?', 'Tidak. LLM ialah model yang memproses dan menjana bahasa. Terdapat juga model untuk imej, audio, video, ramalan dan tugasan lain.'],
-    ['Adakah model terbuka sentiasa percuma?', 'Tidak semestinya. Model yang boleh dimuat turun mungkin mempunyai kos perkakasan, hos dan operasi. Lesen penggunaan juga berbeza mengikut model.'],
+    ['Adakah model dengan pemberat terbuka sentiasa percuma?', 'Tidak semestinya. Walaupun pemberat model boleh dimuat turun, penggunaan tetap boleh melibatkan kos perkakasan, pengehosan dan operasi. Lesen juga berbeza mengikut model.'],
     ['Apakah fungsi CLI?', 'CLI membolehkan pengguna mengendalikan alat dan sistem melalui arahan teks. Ia banyak digunakan untuk pembangunan perisian, automasi dan pengurusan pelayan.'],
     ['Adakah AI Skill sama dengan AI Agent?', 'Tidak. Skill biasanya menyediakan arahan atau prosedur khusus. Agen pula menggunakan model dan alat untuk melaksanakan tugasan melalui beberapa langkah. Sesuatu agen boleh menggunakan satu atau lebih skill.'],
     ['Bilakah multi-agent sesuai digunakan?', 'Ia sesuai apabila tugasan kompleks boleh dibahagikan kepada peranan yang jelas. Untuk tugasan mudah, satu agen atau automasi biasa mungkin lebih cekap.'],
