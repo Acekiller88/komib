@@ -3,6 +3,7 @@
    RBAC dipandu polisi RLS:
    - SECRETARY    : sahkan ahli (PENDING_REVIEW -> ACTIVE / REJECTED), terbitkan AGM (AGM_ADOPTED)
    - TREASURER    : lulus/tolak resit (PENDING_TREASURER -> VERIFIED / REJECTED), eksport CSV
+   - CHAIRMAN / DEPUTY_CHAIRMAN : pelulus kedua untuk rekod milik/ciptaan Bendahari
    - SYSTEM_ADMIN : tetapan portal (nama, SKM, warna white-label) + katalog perkhidmatan
    - Semua 7-ALK  : baca data tenant, lulus Draf AGM ke BOARD_APPROVED, urus pertanyaan,
                     CRUD kandungan galeri & laporan AGM (belum AGM_ADOPTED)
@@ -210,7 +211,8 @@
       power.textContent = '';
       var items = [
         { ok: hasRole('SECRETARY'), text: 'Sahkan ahli baharu (PENDING_REVIEW → ACTIVE) — Setiausaha sahaja' },
-        { ok: hasRole('TREASURER'), text: 'Lulus / tolak resit (PENDING_TREASURER → VERIFIED / REJECTED) — Bendahari sahaja' },
+        { ok: hasRole('TREASURER'), text: 'Lulus / tolak resit ahli, kecuali rekod sendiri — Bendahari sahaja' },
+        { ok: hasRole('CHAIRMAN') || hasRole('DEPUTY_CHAIRMAN'), text: 'Pelulus kedua untuk rekod milik atau ciptaan Bendahari — Pengerusi / Timbalan Pengerusi' },
         { ok: hasRole('SECRETARY'), text: 'Terbitkan laporan AGM (AGM_ADOPTED) — Setiausaha sahaja' },
         { ok: hasRole('TREASURER'), text: 'Eksport CSV lejar kewangan — Bendahari sahaja' },
         { ok: isSysAdmin(), text: 'Ubahsuai tetapan portal (nama, SKM, warna white-label) & katalog perkhidmatan — Pentadbir Sistem sahaja' },
@@ -310,7 +312,7 @@
         actions.append(el('button', { class: 'btn btn-ghost btn-sm', type: 'button', text: 'Resit',
           onclick: function () { viewReceipt(l.receipt_storage_path); } }));
       }
-      if (l.verification_status === 'PENDING_TREASURER' && hasRole('TREASURER')) {
+      if (KOMIB.api.ledgerApprovable(l, m, role(), caches.roles)) {
         actions.append(
           el('button', { class: 'btn btn-ok btn-sm btn-tactile', type: 'button', text: 'Lulus',
             onclick: function () { setLedgerStatus(l, 'VERIFIED'); } }),
@@ -320,7 +322,7 @@
             } })
         );
       } else if (l.verification_status === 'PENDING_TREASURER') {
-        actions.append(el('span', { class: 'muted small', text: 'Bendahari sahaja' }));
+        actions.append(el('span', { class: 'muted small', text: hasRole('TREASURER') ? 'Perlu Pengerusi / Timbalan' : 'Menunggu pelulus' }));
       }
       tbody.append(el('tr', {}, [
         el('td', { class: 'mono', text: ui.safeText(m.membership_no, '—') }),
@@ -340,8 +342,7 @@
       toast('Resit ' + ui.safeText(row.receipt_ref) + ' → ' + ui.statusMeta(status).label, 'ok');
       await reloadTab(renderLedger, renderSummary);
     } catch (err) {
-      toast('Gagal mengemas kini resit: ' + ui.errText(err) +
-        (hasRole('TREASURER') ? '' : ' (RLS: hanya Bendahari boleh lulus/tolak resit)'), 'err');
+      toast('Gagal mengemas kini resit: ' + ui.errText(err), 'err');
     }
   }
 
@@ -408,7 +409,7 @@
         actions.append(el('button', { class: 'btn btn-ghost btn-sm btn-tactile', type: 'button', text: 'Lulus Lembaga',
           onclick: function () { setAgmStatus(a, 'BOARD_APPROVED'); } }));
       }
-      if (a.approval_status !== 'AGM_ADOPTED' && hasRole('SECRETARY')) {
+      if (a.approval_status === 'BOARD_APPROVED' && hasRole('SECRETARY')) {
         actions.append(el('button', { class: 'btn btn-ok btn-sm btn-tactile', type: 'button', text: 'Terbitkan (AGM)',
           onclick: function () {
             if (window.confirm('Terbitkan "' + ui.safeText(a.title) + '" sebagai AGM_ADOPTED?')) setAgmStatus(a, 'AGM_ADOPTED');

@@ -674,7 +674,7 @@
     return clientRef.from('coop_financial_ledger').update({
       verification_status: status, verified_by: userId || null, updated_at: new Date().toISOString()
     }).eq('ledger_id', ledgerId).select('ledger_id').then(function (r) {
-      return assertRows(r, 'Status resit tidak berubah — hanya Bendahari boleh lulus/tolak resit.');
+      return assertRows(r, 'Status resit tidak berubah — rekod sudah diproses atau anda bukan pelulus yang dibenarkan.');
     });
   };
 
@@ -839,6 +839,20 @@
     });
   };
 
+  /* Siapa boleh memproses baris lejar (cermin polisi & trigger migrasi 010; dipakai oleh UI dan demo).
+     Bendahari: semua kecuali rekod milik/ciptaan sendiri. Pengerusi/Timbalan: rekod Bendahari sahaja. */
+  function ledgerApprovable(row, owner, myRole, roles) {
+    if (!row || !myRole || row.verification_status !== 'PENDING_TREASURER') return false;
+    var me = myRole.user_id;
+    var ownerUid = (owner && owner.auth_user_id) || null;
+    if (ownerUid === me || row.created_by === me) return false;
+    if (myRole.board_role === 'TREASURER') return true;
+    if (myRole.board_role !== 'CHAIRMAN' && myRole.board_role !== 'DEPUTY_CHAIRMAN') return false;
+    return roles.some(function (r) {
+      return r.board_role === 'TREASURER' && (r.user_id === ownerUid || r.user_id === row.created_by);
+    });
+  }
+
   /* ---------- Implementasi DEMO (cermin RLS dalam pelayar) ---------- */
   var demo = {};
 
@@ -933,7 +947,7 @@
           ledger_id: 'l-' + Date.now().toString(36), tenant_id: profile.tenant_id, member_id: profile.member_id,
           entry_type: entry.entry_type, amount_myr: entry.amount_myr, receipt_ref: entry.receipt_ref,
           receipt_storage_path: path, verification_status: 'PENDING_TREASURER',
-          verified_by: null, recorded_at: new Date().toISOString()
+          verified_by: null, created_by: demoUid(), recorded_at: new Date().toISOString()
         });
         demoSave();
         resolve(true);
@@ -989,9 +1003,14 @@
   };
 
   demo.setLedgerStatus = function (ledgerId, status) {
-    try { demoRequireRole('TREASURER', 'RLS: hanya Bendahari boleh lulus/tolak resit.'); } catch (e) { return Promise.reject(e); }
     var l = demoDb.ledger.filter(function (x) { return x.ledger_id === ledgerId; })[0];
     if (!l) return Promise.reject(new Error('Baris lejar tidak dijumpai.'));
+    // Cermin migrasi 010: sekali proses sahaja, tiada kelulusan sendiri, pelulus kedua untuk rekod Bendahari.
+    var myRole = demoDb.boardRoles.filter(function (r) { return r.user_id === demoUid(); })[0];
+    var owner = demoDb.members.filter(function (m) { return m.member_id === l.member_id; })[0];
+    if (!ledgerApprovable(l, owner, myRole, demoDb.boardRoles)) {
+      return Promise.reject(new Error('RLS: anda bukan pelulus yang dibenarkan untuk rekod ini, atau rekod sudah diproses.'));
+    }
     l.verification_status = status;
     l.verified_by = demoUid();
     demoSave();
@@ -1005,8 +1024,9 @@
     } catch (e) { return Promise.reject(e); }
     var a = demoDb.agm.filter(function (x) { return x.report_id === reportId; })[0];
     if (!a) return Promise.reject(new Error('Laporan AGM tidak dijumpai.'));
-    if (a.approval_status === 'AGM_ADOPTED' && !(status === 'AGM_ADOPTED' || demoGetSession() && demoDb.boardRoles.some(function (r) { return r.user_id === demoUid() && r.board_role === 'SECRETARY'; }))) {
-      return Promise.reject(new Error('RLS: laporan AGM_ADOPTED dikunci.'));
+    if (a.approval_status === 'AGM_ADOPTED') return Promise.reject(new Error('RLS: laporan AGM_ADOPTED dikunci.'));
+    if (status === 'AGM_ADOPTED' && a.approval_status !== 'BOARD_APPROVED') {
+      return Promise.reject(new Error('RLS: laporan mesti diluluskan Lembaga sebelum diterbitkan.'));
     }
     a.approval_status = status;
     if (status === 'AGM_ADOPTED') a.published_at = new Date().toISOString();
@@ -1250,6 +1270,7 @@
         updateMemberStatus: impl.updateMemberStatus,
         listLedger: impl.listLedger,
         setLedgerStatus: impl.setLedgerStatus,
+        ledgerApprovable: ledgerApprovable,
         setAgmStatus: impl.setAgmStatus,
         listInquiries: impl.listInquiries,
         setInquiryStatus: impl.setInquiryStatus,
