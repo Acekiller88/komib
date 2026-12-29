@@ -86,7 +86,7 @@
     var tabs = $('#admin-tabs');
     if (!tabs || tabs.dataset.bound === '1') return;
     tabs.dataset.bound = '1';
-    var btns = function () { return Array.prototype.slice.call(tabs.querySelectorAll('[data-tab]')); };
+    var btns = function () { return Array.prototype.slice.call(tabs.querySelectorAll('[data-tab]:not([hidden])')); };
     btns().forEach(function (b) {
       var on = b.classList.contains('active');
       b.setAttribute('aria-selected', String(on));
@@ -114,6 +114,7 @@
       document.querySelectorAll('#view-admin .tab-panel').forEach(function (p) {
         p.hidden = p.id !== 'tab-' + name;
       });
+      if (name === 'audit') renderAudit();
       // Carta Chart.js perlu resize selepas bekas dipaparkan semula.
       if (name === 'ringkasan' && window.Chart) {
         Object.keys(charts).forEach(function (k) { if (charts[k]) charts[k].resize(); });
@@ -232,6 +233,7 @@
         { ok: hasRole('SECRETARY'), text: 'Terbitkan laporan AGM (Setiausaha)' },
         { ok: hasRole('TREASURER'), text: 'Eksport lejar ke CSV (Bendahari)' },
         { ok: isSysAdmin(), text: 'Ubah tetapan portal dan katalog perkhidmatan (Pentadbir Sistem)' },
+        { ok: KOMIB.api.canReadAudit(role()), text: 'Baca jejak audit (Pengerusi, Timbalan dan Pentadbir Sistem)' },
         { ok: Boolean(role()), text: 'Urus galeri, draf laporan AGM dan pertanyaan (semua ahli Lembaga)' }
       ];
       items.forEach(function (i) {
@@ -258,7 +260,7 @@
     }
     caches.members.forEach(function (m) {
       var actions = el('div', { class: 'table-actions' });
-      if (m.member_status === 'PENDING_REVIEW' && hasRole('SECRETARY')) {
+      if (m.member_status === 'PENDING_REVIEW' && hasRole('SECRETARY') && m.auth_user_id !== userId()) {
         actions.append(
           el('button', { class: 'btn btn-ok btn-sm btn-tactile', type: 'button', text: 'Sahkan',
             onclick: function () { setMemberStatus(m, 'ACTIVE'); } }),
@@ -297,6 +299,17 @@
 
   /* ------------------------------- Lejar --------------------------------- */
 
+  /* Rujukan yang sama digunakan oleh ahli LAIN: bukan ralat pasti, tetapi Bendahari perlu tahu. */
+  function sharedRefs() {
+    var owners = {};
+    caches.ledger.forEach(function (l) {
+      if (l.verification_status === 'REJECTED') return;
+      var k = ui.safeText(l.receipt_ref).trim().toLowerCase();
+      (owners[k] = owners[k] || {})[l.member_id] = true;
+    });
+    return owners;
+  }
+
   function renderLedger() {
     var tbody = $('#ledger-body');
     if (!tbody) return;
@@ -321,8 +334,10 @@
       tbody.append(el('tr', {}, [el('td', { colspan: '7', class: 'muted', text: 'Tiada rekod lejar untuk penapis ini.' })]));
       return;
     }
+    var refs = sharedRefs();
     rows.forEach(function (l) {
       var m = map[l.member_id] || {};
+      var shared = Object.keys(refs[ui.safeText(l.receipt_ref).trim().toLowerCase()] || {}).length > 1;
       var actions = el('div', { class: 'table-actions' });
       if (l.receipt_storage_path) {
         actions.append(el('button', { class: 'btn btn-ghost btn-sm', type: 'button', text: 'Resit',
@@ -345,7 +360,8 @@
         el('td', { text: ui.safeText(m.full_name, '—') }),
         el('td', { text: ui.ENTRY_LABELS[l.entry_type] || l.entry_type }),
         el('td', { class: 'mono text-right', text: ui.fmtMYR(l.amount_myr) }),
-        el('td', { class: 'mono', text: ui.safeText(l.receipt_ref, '—') }),
+        el('td', {}, [el('span', { class: 'mono', text: ui.safeText(l.receipt_ref, '—') }),
+          shared ? el('div', {}, [el('span', { class: 'badge badge-warn', text: 'Digunakan ahli lain' })]) : null]),
         el('td', {}, [ui.badge(l.verification_status)]),
         el('td', {}, [actions])
       ]));
@@ -377,22 +393,6 @@
     }
   }
 
-  /* Fail bucket AWAM (komib-public-assets) — cth. PDF laporan AGM. */
-  function viewPublicAsset(path) {
-    try {
-      var url = KOMIB.api.getPublicAssetUrl(path);
-      if (url) {
-        window.open(url, '_blank', 'noopener');
-      } else if (KOMIB.mode === 'demo') {
-        toast('Muat turun fail hanya tersedia dalam mod Live (bucket komib-public-assets).', 'info');
-      } else {
-        toast('Fail tidak dijumpai.', 'err');
-      }
-    } catch (err) {
-      toast('Gagal buka fail: ' + ui.errText(err), 'err');
-    }
-  }
-
   function exportCsv() {
     if (!hasRole('TREASURER')) {
       toast('Eksport CSV terhad kepada Bendahari.', 'err');
@@ -419,7 +419,7 @@
       var actions = el('div', { class: 'table-actions' });
       if (a.file_storage_path) {
         actions.append(el('button', { class: 'btn btn-ghost btn-sm', type: 'button', text: 'PDF',
-          onclick: function () { viewPublicAsset(a.file_storage_path); } }));
+          onclick: function () { ui.openFile(function () { return KOMIB.api.getAgmFileUrl(a.file_storage_path); }); } }));
       }
       if (a.approval_status === 'DRAFT') {
         actions.append(el('button', { class: 'btn btn-ghost btn-sm btn-tactile', type: 'button', text: 'Lulus Lembaga',
@@ -675,7 +675,7 @@
       if (!rep.title) { toast('Tajuk laporan diperlukan.', 'err'); return; }
       var fileInput = $('#agm-file');
       var file = fileInput && fileInput.files && fileInput.files[0];
-      var err = KOMIB.api.validatePublicAssetFile(file);
+      var err = KOMIB.api.validateAgmFile(file);
       if (err) { toast(err, 'err'); return; }
       var btn = f.querySelector('button[type="submit"]');
       ui.setBusy(btn, true);
@@ -877,6 +877,62 @@
     }
   }
 
+  /* ------------------------------ Audit ---------------------------------- */
+
+  var AUDIT_VERBS = { created: 'ditambah', updated: 'dikemas kini', deleted: 'dipadam', verified: 'disahkan', rejected: 'ditolak' };
+  var AUDIT_NOUNS = { member: 'Ahli', board_role: 'Jawatan Lembaga', ledger: 'Transaksi', agm: 'Laporan AGM', gallery: 'Galeri', service: 'Perkhidmatan', inquiry: 'Pertanyaan', tenant: 'Tetapan portal' };
+  var AUDIT_FIELDS = { full_name: 'nama', membership_no: 'no. ahli', member_status: 'status', department_or_unit: 'unit', approved_by: 'pelulus', joined_date: 'tarikh masuk',
+    verification_status: 'status', verified_by: 'pengesah', amount_myr: 'jumlah', approval_status: 'status', title: 'tajuk', summary: 'ringkasan', is_published: 'paparan', is_active: 'paparan',
+    status: 'status', board_role: 'jawatan', user_id: 'akaun', coop_name: 'nama koperasi', tagline: 'tagline', skm_reg_no: 'no. SKM', collections_open: 'kutipan', caption: 'kapsyen', description: 'penerangan' };
+
+  function auditAction(a) {
+    if (a.action === 'collections_opened') return 'Kutipan dibuka';
+    if (a.action === 'collections_closed') return 'Kutipan ditutup';
+    var i = a.action.lastIndexOf('_');
+    var noun = AUDIT_NOUNS[a.action.slice(0, i)], verb = AUDIT_VERBS[a.action.slice(i + 1)];
+    return noun && verb ? noun + ' ' + verb : a.action;
+  }
+  function auditSubject(a) {
+    var p = a.new_payload || a.old_payload || {};
+    return ui.safeText(p.full_name || p.title || p.organization_name || p.display_name || p.receipt_ref || p.coop_name, '—');
+  }
+  function auditChanges(a) {
+    if (!a.old_payload || !a.new_payload) return '';
+    return Object.keys(a.new_payload).filter(function (k) {
+      return k !== 'updated_at' && JSON.stringify(a.old_payload[k]) !== JSON.stringify(a.new_payload[k]);
+    }).map(function (k) {
+      var label = AUDIT_FIELDS[k] || k, before = a.old_payload[k], after = a.new_payload[k];
+      if (k === 'approved_by' || k === 'verified_by' || k === 'user_id') return label;
+      function show(v) { return v === null || v === undefined || v === '' ? 'kosong' : typeof v === 'boolean' ? (v ? 'ya' : 'tidak') : /_status$|^status$/.test(k) ? ui.statusMeta(v).label : ui.safeText(v).slice(0, 60); }
+      return label + ': ' + show(before) + ' kepada ' + show(after);
+    }).join('; ');
+  }
+
+  async function renderAudit() {
+    var tbody = $('#audit-body');
+    if (!tbody || !KOMIB.api.canReadAudit(role())) return;
+    var names = {};
+    caches.members.forEach(function (m) { if (m.auth_user_id) names[m.auth_user_id] = m.full_name; });
+    caches.roles.forEach(function (r) { names[r.user_id] = r.display_name; });
+    try {
+      var rows = await KOMIB.api.listAudit();
+      tbody.textContent = '';
+      if (!rows.length) { tbody.append(el('tr', {}, [el('td', { colspan: '5', class: 'muted', text: 'Belum ada rekod audit.' })])); return; }
+      rows.forEach(function (a) {
+        tbody.append(el('tr', {}, [
+          el('td', { text: ui.fmtDateTime(a.created_at) }),
+          el('td', { text: a.actor_auth_user_id ? (names[a.actor_auth_user_id] || 'Akaun tidak dikenali') : 'SQL Editor / sistem' }),
+          el('td', { text: auditAction(a) }),
+          el('td', { text: auditSubject(a) }),
+          el('td', { class: 'small muted', text: auditChanges(a) || '—' })
+        ]));
+      });
+    } catch (err) {
+      tbody.textContent = '';
+      tbody.append(el('tr', {}, [el('td', { colspan: '5' }, [el('p', { class: 'load-error', role: 'alert', text: 'Jejak audit tidak dapat dimuatkan: ' + ui.errText(err) })])]));
+    }
+  }
+
   /* ------------------------------ Render --------------------------------- */
 
   async function reloadTab() {
@@ -902,6 +958,8 @@
     if (forbidden) forbidden.hidden = true;
     if (consoleEl) consoleEl.hidden = false;
     renderIdentity();
+    var auditTab = $('#tabbtn-audit');
+    if (auditTab) auditTab.hidden = !KOMIB.api.canReadAudit(state.boardRole);
     try {
       await loadAll();
     } catch (err) {

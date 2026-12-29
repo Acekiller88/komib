@@ -639,8 +639,8 @@
         reports.forEach(function (r) {
           var fileBtn = null;
           if (r.file_storage_path) {
-            var url = KOMIB.api.getPublicAssetUrl(r.file_storage_path);
-            if (url) fileBtn = el('a', { class: 'btn btn-ghost btn-sm btn-tactile', href: url, target: '_blank', rel: 'noopener', text: 'Muat turun' });
+            fileBtn = el('button', { class: 'btn btn-ghost btn-sm btn-tactile', type: 'button', text: 'Buka PDF', 'aria-label': 'Buka PDF: ' + ui.safeText(r.title),
+              onclick: function () { ui.openFile(function () { return KOMIB.api.getAgmFileUrl(r.file_storage_path); }); } });
           }
           agmHost.append(el('div', { class: 'card card-elevate agm-item' }, [
             el('span', { class: 'year', text: 'AGM ' + ui.safeNum(r.session_year) }),

@@ -369,6 +369,7 @@
                 <button role="tab" id="tabbtn-galeri" aria-controls="tab-galeri" class="tab-btn" type="button" data-tab="galeri">Galeri</button>
                 <button role="tab" id="tabbtn-kandungan" aria-controls="tab-kandungan" class="tab-btn" type="button" data-tab="kandungan">Tetapan</button>
                 <button role="tab" id="tabbtn-pertanyaan" aria-controls="tab-pertanyaan" class="tab-btn" type="button" data-tab="pertanyaan">Pertanyaan</button>
+                <button role="tab" id="tabbtn-audit" aria-controls="tab-audit" class="tab-btn" type="button" data-tab="audit" hidden>Jejak audit</button>
               </nav>
             </aside>
 
@@ -436,7 +437,7 @@
           <div class="tab-panel" role="tabpanel" aria-labelledby="tabbtn-agm" id="tab-agm" hidden>
             <div class="card" style="margin-bottom:18px">
               <h3 id="agm-form-title">Tambah Laporan AGM</h3>
-              <p class="small muted">Laporan baharu bermula sebagai <strong>Draf</strong>. Had fail 10 MB. <strong>Jangan muat naik dokumen sulit:</strong> fail boleh dibuka oleh sesiapa yang mempunyai pautan, walaupun laporan masih draf.</p>
+              <p class="small muted">Laporan baharu bermula sebagai <strong>Draf</strong>. PDF, maksimum 10 MB. Fail draf hanya boleh dibuka oleh Lembaga; ia menjadi umum selepas laporan diluluskan.</p>
               <form id="agm-form" novalidate>
                 <input type="hidden" id="agm-edit-id" />
                 <div class="form-grid">
@@ -621,6 +622,18 @@
           </div>
 
           <!-- Pertanyaan -->
+          <div class="tab-panel" role="tabpanel" aria-labelledby="tabbtn-audit" id="tab-audit" hidden>
+            <p class="muted">200 perubahan terkini. Rekod ini tidak boleh diubah atau dipadam melalui portal.</p>
+            <div class="table-wrap">
+              <table class="table">
+                <thead>
+                  <tr><th>Masa</th><th>Oleh</th><th>Tindakan</th><th>Rekod</th><th>Perubahan</th></tr>
+                </thead>
+                <tbody id="audit-body"><tr><td colspan="5" class="muted">Memuatkan…</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+
           <div class="tab-panel" role="tabpanel" aria-labelledby="tabbtn-pertanyaan" id="tab-pertanyaan" hidden>
             <div class="table-wrap">
               <table class="table">

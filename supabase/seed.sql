@@ -22,7 +22,7 @@ VALUES
    'SKM-XXXX-XX',
    '#13165C',
    '#00A389',
-   'Koperasi untuk warga MIMOS — Saham, Yuran & Tadbir Urus 7-ALK.',
+   'Koperasi perkhidmatan untuk ilmu, bakat dan kerjasama warga MIMOS.',
    TRUE)
 ON CONFLICT (tenant_code) DO NOTHING;
 
