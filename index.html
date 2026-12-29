@@ -20,8 +20,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&amp;family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;600&amp;display=swap" />
   <link rel="stylesheet" href="css/komib-theme.css" />
-  <!-- Supabase JS v2 (versi pin tepat; CDN sandaran dimuatkan oleh supabase-client.js) -->
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0" defer></script>
+  <!-- Supabase JS v2, dihos sendiri. Fail vendor/ dimuat turun dan disahkan hash-nya oleh build-config.mjs. -->
+  <script src="vendor/supabase-2.121.0.js" defer></script>
   <!-- runtime-env.js dijana oleh `node scripts/build-config.mjs` (Vercel build menjalankannya).
        Jika tiada, aplikasi berjalan dalam Mod Demo. -->
   <script src="js/runtime-env.js" defer></script>

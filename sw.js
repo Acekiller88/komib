@@ -3,12 +3,12 @@
    --------------------------------------------------------------------------
    Strategi:
    - Navigasi (pemuatan halaman): network-first, fallback ke shell cache (offline).
-   - Aset statik sama-origin & CDN (SDK/fonts): stale-while-revalidate.
+   - Aset statik sama-origin (ikon, vendor/): stale-while-revalidate.
    - Panggilan API Supabase & Storage: TIDAK di-cache (data sentiasa segar;
      RLS + sesi dikendalikan supabase-js) — dibiarkan melalui rangkaian.
-   Versi cache dinaikkan (komib-shell-v12) apabila shell berubah.
+   Versi cache dinaikkan (komib-shell-v13) apabila shell berubah.
    ========================================================================== */
-var CACHE = 'komib-shell-v12';
+var CACHE = 'komib-shell-v13';
 
 var SHELL = [
   './',
@@ -25,7 +25,7 @@ var SHELL = [
   './icons/emblem-komib-112.webp',
   './icons/icon-192.png',
   './icons/icon-512.png',
-  'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0'
+  './vendor/supabase-2.121.0.js'
 ];
 
 self.addEventListener('install', function (event) {
@@ -52,8 +52,8 @@ self.addEventListener('fetch', function (event) {
 
   var url = new URL(req.url);
 
-  // Panggilan data Supabase (REST/Auth/Storage) — sentiasa rangkaian, tiada cache.
-  if (url.hostname.endsWith('.supabase.co')) return;
+  // Asal lain (data Supabase, fon) terus ke rangkaian: tiada cache, dan CSP halaman yang menentukannya.
+  if (url.origin !== self.location.origin) return;
 
   // Navigasi halaman: network-first dengan fallback shell (offline).
   if (req.mode === 'navigate') {
@@ -73,7 +73,7 @@ self.addEventListener('fetch', function (event) {
   }
 
   // JS/CSS sama-origin: network-first supaya deploy baharu terus dipakai (fallback cache bila luar talian).
-  if (url.origin === self.location.origin && /\.(js|css)$/.test(url.pathname)) {
+  if (/\.(js|css)$/.test(url.pathname) && !url.pathname.startsWith('/vendor/')) {
     event.respondWith(
       fetch(req).then(function (res) {
         if (res && res.status === 200) { var copy = res.clone(); caches.open(CACHE).then(function (c) { c.put(req, copy); }); }
@@ -87,7 +87,7 @@ self.addEventListener('fetch', function (event) {
   event.respondWith(
     caches.match(req).then(function (hit) {
       var fetchUpdate = fetch(req).then(function (res) {
-        if (res && (res.status === 200 || res.type === 'opaque')) {
+        if (res && res.status === 200) {
           var copy = res.clone();
           caches.open(CACHE).then(function (c) { c.put(req, copy); });
         }

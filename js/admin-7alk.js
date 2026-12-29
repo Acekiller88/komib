@@ -147,7 +147,7 @@
   /* ------------------ Carta kewangan (Chart.js, palet korporat) ---------- */
 
   /* Chart.js dimuat hanya apabila konsol dibuka; pelawat awam tidak memuat turunnya. */
-  var CHART_SRC = 'https://cdn.jsdelivr.net/npm/chart.js@4.6.4/dist/chart.umd.min.js';
+  var CHART_SRC = 'vendor/chart-4.6.4.js';
   function loadChartLib() {
     if (document.querySelector('script[data-chartjs]')) return;
     var s = document.createElement('script');
