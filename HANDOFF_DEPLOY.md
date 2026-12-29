@@ -73,7 +73,8 @@ sedia ada dan tidak mencipta ahli, peranan, lejar, AGM, galeri, atau pertanyaan.
 3. Dalam Vercel, guna projek sedia ada KOMIB dan tetapkan Production + Preview:
    - `NEXT_PUBLIC_SUPABASE_URL`
    - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
-4. Build command tetap `node scripts/build-config.mjs`; output directory `.`.
+4. Build command tetap `node scripts/build-config.mjs`; output directory `dist`
+   (fail awam sahaja). Ikut [docs/DEPLOYMENT_CHECKLIST.md](docs/DEPLOYMENT_CHECKLIST.md).
 5. Selepas deploy, pastikan tiada banner **Mod Demo**. Banner **Disambung ke Supabase**
    hanya dipaparkan kepada Pentadbir Sistem.
    Jangan kongsi atau cipta kata laluan pengguna untuk ujian.

@@ -62,7 +62,7 @@ Gunakan projek Vercel KOMIB sedia ada. Tetapkan Production dan Preview:
 | `NEXT_PUBLIC_SUPABASE_URL` | URL projek Supabase KOMIB |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | anon/publishable key sahaja |
 
-Build command: `node scripts/build-config.mjs`; output directory: `.`.
+Build command: `node scripts/build-config.mjs`; output directory: `dist`.
 Selepas deploy, banner mesti menunjukkan **Disambung ke Supabase**. Mod Demo
 bukan bukti sambungan produksi.
 

@@ -260,7 +260,8 @@
       if (KOMIB._sdkFallback) return resolve();
       KOMIB._sdkFallback = true;
       var s = document.createElement('script');
-      s.src = 'https://unpkg.com/@supabase/supabase-js@2.121.0';
+      // Untuk pembangunan lokal tanpa vendor/ sahaja; CSP menyekatnya di produksi.
+      s.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js';
       s.defer = true;
       s.onload = function () { resolve(); };
       s.onerror = function () { resolve(); };

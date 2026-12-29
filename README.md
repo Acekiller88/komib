@@ -30,13 +30,14 @@ komib-portal/
 │   ├── auth-guard.js                 # Routing 3-tingkat, borang awam/ahli, muat naik resit
 │   ├── admin-7alk.js                 # Konsol 7-ALK: RBAC actions + Eksport CSV
 │   └── white-label.js                # Penukar tema Indigo / Emerald / Royal Blue
-├── scripts/build-config.mjs          # env -> js/runtime-env.js (tiada dependency)
+├── scripts/build-config.mjs          # env -> js/runtime-env.js, vendor/ dan dist/ (fail awam sahaja)
 ├── supabase/
 │   ├── migrations/001_komib_core_schema.sql     # 7 jadual multi-tenant + indeks + trigger
 │   ├── migrations/002_rls_and_storage_policies.sql  # RLS + RBAC + 2 bucket storage
 │   ├── migrations/003_content_and_system_admin.sql  # Peranan SYSTEM_ADMIN + katalog coop_services
 │   ├── migrations/004…009*.sql               # RBAC, audit trail, archive & guard ahli aktif
 │   └── seed.sql                      # Bootstrap produksi non-destructive (tiada data demo)
+├── docs/ARCHITECTURE.md, ROLE_PERMISSION_MATRIX.md, SECURITY_AUDIT.md, TEST_REPORT.md, IMPROVEMENT_ROADMAP.md, DEPLOYMENT_CHECKLIST.md
 ├── docs/PHASE_C_IMPORT_AND_UAT.md    # Panduan langkah-demi-langkah import & smoke test
 ├── docs/PRODUCTION_RECONCILIATION.md # Rekod rekonsiliasi, audit/archive & UAT produksi
 ├── .github/workflows/security-check.yml  # Imbasan rahsia + sintaks sebelum merge
@@ -100,7 +101,7 @@ Jalankan dalam **SQL Editor** mengikut turutan (setiap satu idempotent):
 
 ## ▲ Vercel — Deploy
 
-1. Import repositori ke Vercel (**Framework Preset: Other** — `vercel.json` sudah menetapkan Build Command `node scripts/build-config.mjs` dan Output Directory `.`).
+1. Import repositori ke Vercel (**Framework Preset: Other** — `vercel.json` sudah menetapkan Build Command `node scripts/build-config.mjs` dan Output Directory `dist`).
 2. **Settings → Environment Variables** (Production + Preview):
 
    | Nama | Contoh |
@@ -133,3 +134,5 @@ Panduan rekonsiliasi produksi dan UAT (ID Auth disahkan → audit/archive → Gi
 npm install                 # dependency ujian sahaja — tiada build untuk aplikasi
 node tests/smoke-demo.mjs   # 109 ujian: RBAC 7-ALK + Pentadbir Sistem, kelulusan resit, CSV, AGM, katalog, galeri, tetapan portal, tema, keselamatan
 ```
+
+Ujian pelayar dan akses pangkalan data: [docs/TEST_REPORT.md](docs/TEST_REPORT.md).

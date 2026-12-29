@@ -126,3 +126,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: tests/rls/run.sh
+
+  portal:
+    name: Ujian portal (jsdom + pelayar)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm test
+      - name: Bina dist/ (sahkan hash pustaka)
+        run: node scripts/build-config.mjs
+      - run: npm install --no-save playwright@1.63.0
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/e2e/run.mjs

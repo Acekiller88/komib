@@ -5,6 +5,10 @@
 !.env.example
 js/runtime-env.js
 
+# ===== Output build =====
+dist/
+vendor/
+
 # ===== Kebergantungan =====
 node_modules/
 
