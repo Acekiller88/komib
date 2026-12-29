@@ -1,4 +1,4 @@
--- Ujian akses migrasi 010 hingga 013. Setiap kes: peranan, SQL, hasil dijangka (bilangan baris, atau DENY).
+-- Ujian akses migrasi 010 hingga 014. Setiap kes: peranan, SQL, hasil dijangka (bilangan baris, atau DENY).
 \set ON_ERROR_STOP 1
 \set T '''00000000-0000-0000-0000-0000000000aa'''
 CREATE TABLE public.t_result(n serial, name text, ok boolean, got text);
@@ -147,6 +147,12 @@ SELECT t('TOLAK: ahli membaca draf AGM', 'ahli', $$SELECT * FROM storage.objects
 SELECT t('Lembaga membaca draf AGM', 'treasurer', $$SELECT * FROM storage.objects WHERE bucket_id='komib-agm'$$, '1');
 SELECT t('Lembaga luluskan', 'ict', $$UPDATE coop_agm_reports SET approval_status='BOARD_APPROVED' WHERE session_year=2030$$, '1');
 SELECT t('Awam membaca fail yang diluluskan', 'anon', $$SELECT * FROM storage.objects WHERE bucket_id='komib-agm'$$, '1');
+-- 014 suntingan memerlukan kelulusan semula
+SELECT t('Simpan tanpa perubahan mengekalkan kelulusan', 'ict', $$UPDATE coop_agm_reports SET title='D' WHERE session_year=2030$$, '1');
+SELECT t('Masih diluluskan', 'sql', $$UPDATE coop_agm_reports SET updated_at=now() WHERE session_year=2030 AND approval_status='BOARD_APPROVED'$$, '1');
+SELECT t('Sunting laporan yang diluluskan', 'ict', $$UPDATE coop_agm_reports SET title='D2', approval_status='BOARD_APPROVED' WHERE session_year=2030$$, '1');
+SELECT t('Laporan kembali ke draf', 'sql', $$UPDATE coop_agm_reports SET updated_at=now() WHERE session_year=2030 AND approval_status='DRAFT'$$, '1');
+SELECT t('TOLAK: awam membaca fail selepas disunting', 'anon', $$SELECT * FROM storage.objects WHERE bucket_id='komib-agm'$$, 'DENY');
 SELECT t('TOLAK: awam menyenaraikan bucket awam', 'anon', $$SELECT * FROM storage.objects WHERE bucket_id='komib-public-assets'$$, 'DENY');
 -- KMB-32 pertanyaan
 SELECT t('Pertanyaan dengan tarikh palsu diterima', 'anon', $$INSERT INTO coop_service_inquiries(tenant_id,organization_name,contact_person,service_interest,contact_email,created_at) VALUES ('00000000-0000-0000-0000-0000000000aa','palsu','p','s','c@b.my','2020-01-01')$$, '1');
@@ -159,7 +165,7 @@ SELECT t('TOLAK: ALK padam pertanyaan', 'ict', $$DELETE FROM coop_service_inquir
 SELECT t('Setiausaha padam pertanyaan', 'secretary', $$DELETE FROM coop_service_inquiries WHERE organization_name='palsu'$$, '1');
 SELECT t('Pemadaman pertanyaan diaudit', 'sql', $$UPDATE coop_audit_log SET reason=reason WHERE action='inquiry_deleted'$$, '1');
 -- KMB-12 bacaan audit
-SELECT t('Perubahan AGM diaudit', 'sql', $$UPDATE coop_audit_log SET reason=reason WHERE action='agm_updated' AND new_payload->>'session_year'='2030'$$, '1');
+SELECT t('Perubahan AGM diaudit', 'sql', $$UPDATE coop_audit_log SET reason=reason WHERE action='agm_updated' AND new_payload->>'session_year'='2030'$$, '2');
 SELECT t('Pengerusi membaca audit', 'chairman', $$SELECT * FROM coop_audit_log WHERE action='inquiry_deleted'$$, '1');
 SELECT t('TOLAK: Bendahari membaca audit', 'treasurer', 'SELECT * FROM coop_audit_log', 'DENY');
 SELECT t('TOLAK: ahli membaca audit', 'ahli', 'SELECT * FROM coop_audit_log', 'DENY');

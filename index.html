@@ -265,6 +265,18 @@
       </section>
     </section>
 
+    <!-- ==================== VIEW: AKAUN GAGAL DIMUAT ==================== -->
+    <section id="view-error" class="view" hidden>
+      <div class="container section">
+        <div class="card login-card" role="alert">
+          <h2>Akaun anda tidak dapat dimuatkan</h2>
+          <p>Akses anda tidak berubah. Ini biasanya berpunca daripada sambungan internet.</p>
+          <p class="small muted" id="error-detail"></p>
+          <button class="btn btn-primary" id="error-retry" type="button">Cuba lagi</button>
+        </div>
+      </div>
+    </section>
+
     <!-- ==================== VIEW: KATA LALUAN (pautan emel atau pengguna log masuk) ==================== -->
     <section id="view-password" class="view" hidden>
       <div class="container section">
@@ -384,7 +396,7 @@
                 <div class="chart-box"><canvas id="chart-status" role="img" aria-label="Carta status resit"></canvas></div>
                 <div class="chart-box"><canvas id="chart-types" role="img" aria-label="Carta jumlah mengikut jenis entri"></canvas></div>
               </div>
-              <p class="hint" style="margin-top:8px">Jumlah termasuk transaksi yang masih menunggu pengesahan. Transaksi ditolak tidak dikira.</p>
+              <p class="hint" style="margin-top:8px">Jumlah disahkan dan menunggu dipaparkan berasingan. Transaksi ditolak tidak dikira.</p>
             </div>
             <div class="card" style="margin-top:6px">
               <h3>Tindakan yang dibenarkan untuk anda</h3>

@@ -11,6 +11,7 @@
   var el = ui.el, toast = ui.toast;
 
   var state = { session: null, profile: null, boardRole: null, tenant: null, busy: false,
+    loadError: null, // ralat rangkaian semasa memuat akaun (bukan "tiada rekod")
     password: null }; // null | 'recovery' (pautan emel) | 'change' (pengguna log masuk)
   var publicRendered = false;
   var warnedUnlinked = null;
@@ -22,7 +23,7 @@
 
   function setView(name) {
     var changed = document.body.dataset.activeView !== name;
-    ['public', 'member', 'admin', 'password'].forEach(function (v) {
+    ['public', 'member', 'admin', 'password', 'error'].forEach(function (v) {
       var node = document.getElementById('view-' + v);
       if (node) node.hidden = v !== name;
     });
@@ -59,7 +60,7 @@
       host.append(
         el('span', { class: 'nav-user' }, [
           el('span', { class: 'name', text: displayName() }),
-          el('span', { class: 'badge badge-info', text: roleLabel })
+          state.loadError ? null : el('span', { class: 'badge badge-info', text: roleLabel })
         ]),
         state.password ? '' : el('button', { class: 'btn btn-ghost btn-sm btn-tactile', type: 'button', text: 'Tukar kata laluan', onclick: function () { state.password = 'change'; route(); $('#new-password').focus(); } }),
         el('button', { class: 'btn btn-ghost btn-sm btn-tactile', type: 'button', text: 'Log keluar', onclick: doSignOut })
@@ -143,11 +144,16 @@
   async function renderMemberLedger() {
     var tbody = $('#member-ledger-body');
     if (!tbody) return;
-    tbody.textContent = '';
-    var rows = [];
+    var rows;
     try { rows = await KOMIB.api.getMyLedger(state.profile); } catch (err) {
-      toast('Gagal memuatkan lejar: ' + ui.errText(err), 'err');
+      tbody.textContent = '';
+      tbody.append(el('tr', {}, [el('td', { colspan: '6', class: 'empty-cell' }, [
+        el('p', { class: 'load-error', role: 'alert', text: 'Lejar tidak dapat dimuatkan: ' + ui.authErrText(err) }),
+        el('button', { class: 'btn btn-ghost btn-sm', type: 'button', text: 'Cuba lagi', onclick: renderMemberLedger })
+      ])]));
+      return;
     }
+    tbody.textContent = '';
     if (!rows.length) {
       var isActive = Boolean(state.profile && state.profile.member_status === 'ACTIVE');
       var canUpload = isActive && KOMIB.api.collectionsOpen(state.tenant);
@@ -210,16 +216,16 @@
 
   async function refresh() {
     var api = KOMIB.api;
-    state.session = null; state.profile = null; state.boardRole = null;
+    state.session = null; state.profile = null; state.boardRole = null; state.loadError = null;
     try { state.session = await api.getSession(); } catch (err) { console.warn('[KOMIB] sesi:', err); }
     try { state.tenant = await api.getTenant(); } catch (err) { console.warn('[KOMIB] tenant:', err); }
     if (state.session) {
-      try { state.profile = await api.getMyProfile(state.session); } catch (err) { console.warn('[KOMIB] profil:', err); }
+      try { state.profile = await api.getMyProfile(state.session); } catch (err) { console.warn('[KOMIB] profil:', err); state.loadError = err; }
       // Auto-provizyen profil (log masuk pertama selepas sahkan emel)
-      if (!state.profile && typeof api.ensureProfile === 'function') {
-        try { state.profile = await api.ensureProfile(); } catch (err) { /* diam */ }
+      if (!state.profile && !state.loadError && typeof api.ensureProfile === 'function') {
+        try { state.profile = await api.ensureProfile(); } catch (err) { console.warn('[KOMIB] cipta profil:', err); state.loadError = err; }
       }
-      try { state.boardRole = await api.getMyBoardRole(state.session); } catch (err) { console.warn('[KOMIB] board:', err); }
+      try { state.boardRole = await api.getMyBoardRole(state.session); } catch (err) { console.warn('[KOMIB] board:', err); state.loadError = err; }
     }
   }
 
@@ -228,6 +234,10 @@
       setView('password');
       $('#password-user').value = ui.safeText(state.session.user.email);
       $('#password-cancel').hidden = state.password === 'recovery';
+    } else if (state.session && state.loadError) {
+      // Jangan turunkan ahli Lembaga ke portal ahli hanya kerana rangkaian terputus.
+      setView('error');
+      $('#error-detail').textContent = ui.authErrText(state.loadError);
     } else if (state.boardRole) {
       setView('admin');
       if (KOMIB.admin && KOMIB.admin.render) KOMIB.admin.render(state);
@@ -711,6 +721,10 @@
     bindNavSpy();
     bindInlineValidation();
     bindLogin();
+    $('#error-retry').addEventListener('click', async function () {
+      ui.setBusy(this, true);
+      try { await refreshAndRoute(); } finally { ui.setBusy($('#error-retry'), false); }
+    });
     bindPassword();
     bindRegister();
     bindInquiry();
